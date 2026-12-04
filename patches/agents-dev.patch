@@ -1,5 +1,5 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..ba4b808 100644
+index 4ec2d54..e566dac 100644
 --- a/main.js
 +++ b/main.js
 @@ -3,7 +3,7 @@
@@ -47,7 +47,7 @@ index 4ec2d54..ba4b808 100644
  const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
  const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
  
-@@ -68,6 +88,88 @@ function icon(p, size, color) {
+@@ -68,6 +88,94 @@ function icon(p, size, color) {
    return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
  }
  
@@ -103,13 +103,19 @@ index 4ec2d54..ba4b808 100644
 +// agent branch: the branch each agent works on, for a space whose agents are not all on its
 +// branch (tk-octo's /start-task opens a tab per branch in one space; the header showed the
 +// branch of the space's first terminal over all of them). An agent in a repo has its pane's
-+// `branch`; one in a workbranch task folder (a folder of repos, not a repo) has its repos'
-+// branch when they are all on one, read with TASK_BRANCHES, which tells a task folder the way
-+// better-spaces' TASK_INFO does and prints each repo's branch ("(detached)" for none), or
-+// exits NOT_A_TASK. Read again every BRANCH_MS, and at once for a folder not read yet.
++// `branch`; one whose pane has none is read with TASK_BRANCHES. In a workbranch task folder (a
++// folder of repos, not a repo), told the way better-spaces' TASK_INFO tells one, it prints each
++// repo's branch, and the agent has theirs when they are all on one; in a repo whose pane has no
++// branch (Herdr gives a detached HEAD none) it prints the repo's branch, or "(detached)" as
++// spaces-dev names it; anywhere else it exits NOT_A_TASK. Read again every BRANCH_MS, and at
++// once for a folder not read yet.
 +const NOT_A_TASK = 3;
 +const TASK_BRANCHES = [
 +  "if [ ! -f .workbranch.task ]; then",
++  "  if git --no-optional-locks rev-parse --is-inside-work-tree >/dev/null 2>&1; then",
++  "    git --no-optional-locks symbolic-ref -q --short HEAD || echo \"(detached)\"",
++  "    exit 0",
++  "  fi",
 +  `  [ -f ../.workbranch.config ] || exit ${NOT_A_TASK}`,
 +  "  base=$(sed -n 's/^MAIN_WORKTREES_DIR[[:space:]][[:space:]]*//p' ../.workbranch.config | head -n 1)",
 +  "  here=$(pwd)",
@@ -136,7 +142,7 @@ index 4ec2d54..ba4b808 100644
  export default class Agents extends View {
    init(_props, cx) {
      if (props()?.sortMenu) return;
-@@ -75,7 +177,49 @@ export default class Agents extends View {
+@@ -75,7 +183,50 @@ export default class Agents extends View {
      // Each agent's last state and when it changed (ms), kept across restarts.
      this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
      this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
@@ -147,9 +153,10 @@ index 4ec2d54..ba4b808 100644
 +    cx.timer.every(1000, (cx) => this.readBranches(cx)); // agent branch
 +  }
 +
-+  // agent branch: reads the branch of each task folder an agent is in (an agent in a repo has
-+  // its pane's), one look at a time: a folder not read yet at once, the others every BRANCH_MS.
-+  // Folders no agent is in any more are dropped. Redraws only when a branch changed.
++  // agent branch: reads the branch of each folder an agent is in whose pane gives none (a task
++  // folder, or a repo on a detached HEAD), one look at a time: a folder not read yet at once,
++  // the others every BRANCH_MS. Folders no agent is in any more are dropped. Redraws only when
++  // a branch changed.
 +  readBranches(cx) {
 +    if (this.readingBranches) return;
 +    const ps = panes();
@@ -186,7 +193,7 @@ index 4ec2d54..ba4b808 100644
    }
  
    // Stamps agents whose state changed. Done and idle count as one: looking at a
-@@ -110,6 +254,37 @@ export default class Agents extends View {
+@@ -110,6 +261,37 @@ export default class Agents extends View {
      if (kept.length !== this.pins.length) this.setPins(kept);
    }
  
@@ -224,7 +231,7 @@ index 4ec2d54..ba4b808 100644
    since(a) {
      return this.changed[a.address]?.at ?? 0;
    }
-@@ -170,25 +345,26 @@ export default class Agents extends View {
+@@ -170,25 +352,26 @@ export default class Agents extends View {
      });
    }
  
@@ -256,7 +263,7 @@ index 4ec2d54..ba4b808 100644
          .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
          .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
        .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-@@ -196,15 +372,23 @@ export default class Agents extends View {
+@@ -196,15 +379,23 @@ export default class Agents extends View {
        .child(this.status(t, { status: st }, compact));
    }
  
@@ -286,7 +293,7 @@ index 4ec2d54..ba4b808 100644
    }
  
    render(cx) {
-@@ -215,10 +399,19 @@ export default class Agents extends View {
+@@ -215,10 +406,19 @@ export default class Agents extends View {
      let list = agents();
      this.listed = new Map(list.map((a) => [a.address, a.status]));
      const all = terminals();
@@ -307,7 +314,7 @@ index 4ec2d54..ba4b808 100644
      const byPriority = sort.id === "priority";
      const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
      const rankOf = (a) => urgency.get(a.address);
-@@ -233,7 +426,9 @@ export default class Agents extends View {
+@@ -233,7 +433,9 @@ export default class Agents extends View {
        const subs = collapsed ? [] : this.tree(all, a.address);
        const r = row(a, i, subs);
        if (this.folded.has(a.address)) return [r];
@@ -318,7 +325,7 @@ index 4ec2d54..ba4b808 100644
      };
  
      // The fold chevron; folded, the count too, colored by the most urgent one.
-@@ -249,7 +444,7 @@ export default class Agents extends View {
+@@ -249,7 +451,7 @@ export default class Agents extends View {
          .flex()
          .items_center()
          .rounded(4)
@@ -327,7 +334,7 @@ index 4ec2d54..ba4b808 100644
          .text_color(open ? t.dim : (t[top] ?? t.dim))
          .cursor_pointer()
          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-@@ -277,6 +472,62 @@ export default class Agents extends View {
+@@ -277,6 +479,62 @@ export default class Agents extends View {
        if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
      }
  
@@ -390,7 +397,7 @@ index 4ec2d54..ba4b808 100644
      const row = (a, i, subs = []) => {
        const pic = icon(a.program, 16, t.foreground);
        const more = detail.get(a.address);
-@@ -285,18 +536,22 @@ export default class Agents extends View {
+@@ -285,18 +543,22 @@ export default class Agents extends View {
        if (collapsed) {
          return h_flex()
            .id(`ag-${a.address}`)
@@ -415,7 +422,7 @@ index 4ec2d54..ba4b808 100644
        const isPinned = this.pins.includes(a.address);
        const pin = div()
          .id(`pin-${a.address}`)
-@@ -318,16 +573,29 @@ export default class Agents extends View {
+@@ -318,16 +580,29 @@ export default class Agents extends View {
        // Under a space header the space goes without saying; an automatic tab number says nothing.
        // Without a space header above (priority, pinned) the row names its space.
        const full = byPriority || isPinned;
@@ -449,7 +456,7 @@ index 4ec2d54..ba4b808 100644
          .cursor_pointer()
          .hover((s) => s.bg(t.hover))
          .on_hover((on, cx) => {
-@@ -343,12 +611,18 @@ export default class Agents extends View {
+@@ -343,12 +618,18 @@ export default class Agents extends View {
              cx.notify();
            })).child(pic)))
          .child(h_flex().flex_1().min_w(0).gap(5).items_center()
@@ -472,7 +479,7 @@ index 4ec2d54..ba4b808 100644
          .child(this.status(t, a, byPriority && !isPinned));
      };
  
-@@ -369,12 +643,12 @@ export default class Agents extends View {
+@@ -369,12 +650,12 @@ export default class Agents extends View {
        return h_flex()
          .id(g.id)
          .px(8)
@@ -488,7 +495,7 @@ index 4ec2d54..ba4b808 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,9 +663,87 @@ export default class Agents extends View {
+@@ -389,9 +670,87 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -577,7 +584,7 @@ index 4ec2d54..ba4b808 100644
  
      return v_flex()
        .size_full()
-@@ -399,44 +751,44 @@ export default class Agents extends View {
+@@ -399,44 +758,44 @@ export default class Agents extends View {
        .bg(t.chrome)
        .border_t(1)
        .border_color(t.border)
