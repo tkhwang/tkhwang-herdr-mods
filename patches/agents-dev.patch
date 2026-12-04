@@ -1,5 +1,5 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..b4e9293 100644
+index 4ec2d54..ba4b808 100644
 --- a/main.js
 +++ b/main.js
 @@ -3,7 +3,7 @@
@@ -7,7 +7,7 @@ index 4ec2d54..b4e9293 100644
  import { View, div, image, svg } from "gpui-kit";
  import { v_flex, h_flex } from "gpui-base";
 -import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
-+import { agents, terminals, panes, focused, spaces, machines, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
++import { agents, terminals, panes, focused, spaces, machines, run, exec, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr"; // exec: agent branch
  
  function find(node, id) {
    if (node?.id === id) return node;
@@ -47,7 +47,7 @@ index 4ec2d54..b4e9293 100644
  const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
  const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
  
-@@ -68,6 +88,67 @@ function icon(p, size, color) {
+@@ -68,6 +88,88 @@ function icon(p, size, color) {
    return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
  }
  
@@ -100,6 +100,27 @@ index 4ec2d54..b4e9293 100644
 +// which name their space themselves, stay at the edge; a row's sub-terminals step in too.
 +const NEST = 22;
 +
++// agent branch: the branch each agent works on, for a space whose agents are not all on its
++// branch (tk-octo's /start-task opens a tab per branch in one space; the header showed the
++// branch of the space's first terminal over all of them). An agent in a repo has its pane's
++// `branch`; one in a workbranch task folder (a folder of repos, not a repo) has its repos'
++// branch when they are all on one, read with TASK_BRANCHES, which tells a task folder the way
++// better-spaces' TASK_INFO does and prints each repo's branch ("(detached)" for none), or
++// exits NOT_A_TASK. Read again every BRANCH_MS, and at once for a folder not read yet.
++const NOT_A_TASK = 3;
++const TASK_BRANCHES = [
++  "if [ ! -f .workbranch.task ]; then",
++  `  [ -f ../.workbranch.config ] || exit ${NOT_A_TASK}`,
++  "  base=$(sed -n 's/^MAIN_WORKTREES_DIR[[:space:]][[:space:]]*//p' ../.workbranch.config | head -n 1)",
++  "  here=$(pwd)",
++  `  [ "\${here##*/}" = "\${base:-_base}" ] && exit ${NOT_A_TASK}`,
++  "fi",
++  `for d in */ .[!.]*/; do [ -e "$d.git" ] || continue; git --no-optional-locks -C "$d" symbolic-ref -q --short HEAD 2>/dev/null || echo "(detached)"; done`,
++  "exit 0",
++].join("\n");
++const BRANCH_MS = 30000;
++const branchKey = (on, cwd) => JSON.stringify([on ?? null, cwd]);
++
 +// current agent: the saved record of each space's agent last focused. One that can't be read,
 +// or isn't a map of space to agent, starts empty rather than keep the list from loading.
 +function readLast() {
@@ -115,15 +136,57 @@ index 4ec2d54..b4e9293 100644
  export default class Agents extends View {
    init(_props, cx) {
      if (props()?.sortMenu) return;
-@@ -75,6 +156,7 @@ export default class Agents extends View {
+@@ -75,7 +177,49 @@ export default class Agents extends View {
      // Each agent's last state and when it changed (ms), kept across restarts.
      this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
      this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
 +    this.last = readLast(); // current agent: each space's agent last focused, kept across reloads
++    this.taskBranches = new Map(); // agent branch: branchKey(machine, task folder) -> { branch, at }
++    this.readingBranches = false; // agent branch
      cx.timer.every(30000, (cx) => cx.notify());
++    cx.timer.every(1000, (cx) => this.readBranches(cx)); // agent branch
++  }
++
++  // agent branch: reads the branch of each task folder an agent is in (an agent in a repo has
++  // its pane's), one look at a time: a folder not read yet at once, the others every BRANCH_MS.
++  // Folders no agent is in any more are dropped. Redraws only when a branch changed.
++  readBranches(cx) {
++    if (this.readingBranches) return;
++    const ps = panes();
++    const sp = spaces();
++    const want = new Map();
++    for (const a of agents()) {
++      const p = ps.find((p) => p.pane === a.pane);
++      if (!p?.cwd || p.branch) continue;
++      const on = sp.find((s) => s.id === a.space)?.machine ?? null;
++      want.set(branchKey(on, p.cwd), { on, cwd: p.cwd });
++    }
++    for (const k of [...this.taskBranches.keys()]) if (!want.has(k)) this.taskBranches.delete(k);
++    const now = Date.now();
++    const due = [...want].filter(([k]) => now - (this.taskBranches.get(k)?.at ?? 0) > BRANCH_MS);
++    if (!due.length) return;
++    this.readingBranches = true;
++    cx.spawn(async (cx) => {
++      let changed = false;
++      for (const [k, { on, cwd }] of due) {
++        let branch = null;
++        try {
++          const r = await exec("sh", ["-c", TASK_BRANCHES], { cwd, on, timeout: 10000 });
++          const found = r.code === 0 ? r.stdout.split("\n").map((l) => l.trim()).filter(Boolean) : [];
++          branch = found.length && found.every((b) => b === found[0]) ? found[0] : null; // none when the repos differ
++        } catch {
++          branch = this.taskBranches.get(k)?.branch ?? null; // the machine is unreachable: keep what it showed
++        }
++        if (!this.taskBranches.has(k) || this.taskBranches.get(k).branch !== branch) changed = true;
++        this.taskBranches.set(k, { branch, at: Date.now() });
++      }
++      this.readingBranches = false;
++      if (changed) cx.notify();
++    });
    }
  
-@@ -110,6 +192,37 @@ export default class Agents extends View {
+   // Stamps agents whose state changed. Done and idle count as one: looking at a
+@@ -110,6 +254,37 @@ export default class Agents extends View {
      if (kept.length !== this.pins.length) this.setPins(kept);
    }
  
@@ -161,7 +224,7 @@ index 4ec2d54..b4e9293 100644
    since(a) {
      return this.changed[a.address]?.at ?? 0;
    }
-@@ -170,25 +283,26 @@ export default class Agents extends View {
+@@ -170,25 +345,26 @@ export default class Agents extends View {
      });
    }
  
@@ -193,7 +256,7 @@ index 4ec2d54..b4e9293 100644
          .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
          .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
        .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-@@ -196,15 +310,23 @@ export default class Agents extends View {
+@@ -196,15 +372,23 @@ export default class Agents extends View {
        .child(this.status(t, { status: st }, compact));
    }
  
@@ -223,7 +286,7 @@ index 4ec2d54..b4e9293 100644
    }
  
    render(cx) {
-@@ -215,10 +337,19 @@ export default class Agents extends View {
+@@ -215,10 +399,19 @@ export default class Agents extends View {
      let list = agents();
      this.listed = new Map(list.map((a) => [a.address, a.status]));
      const all = terminals();
@@ -244,7 +307,7 @@ index 4ec2d54..b4e9293 100644
      const byPriority = sort.id === "priority";
      const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
      const rankOf = (a) => urgency.get(a.address);
-@@ -233,7 +364,9 @@ export default class Agents extends View {
+@@ -233,7 +426,9 @@ export default class Agents extends View {
        const subs = collapsed ? [] : this.tree(all, a.address);
        const r = row(a, i, subs);
        if (this.folded.has(a.address)) return [r];
@@ -255,7 +318,7 @@ index 4ec2d54..b4e9293 100644
      };
  
      // The fold chevron; folded, the count too, colored by the most urgent one.
-@@ -249,7 +382,7 @@ export default class Agents extends View {
+@@ -249,7 +444,7 @@ export default class Agents extends View {
          .flex()
          .items_center()
          .rounded(4)
@@ -264,7 +327,7 @@ index 4ec2d54..b4e9293 100644
          .text_color(open ? t.dim : (t[top] ?? t.dim))
          .cursor_pointer()
          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-@@ -277,6 +410,31 @@ export default class Agents extends View {
+@@ -277,6 +472,62 @@ export default class Agents extends View {
        if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
      }
  
@@ -293,10 +356,41 @@ index 4ec2d54..b4e9293 100644
 +      return wr.repos.find((r) => cwd === `${wr.root}/${r.name}` || cwd.startsWith(`${wr.root}/${r.name}/`))?.name ?? null;
 +    };
 +
++    // agent branch: the branch an agent works on (null: not a repo or task folder, not read
++    // yet, or a task whose repos differ). A space's header shows the branch of the space (its
++    // first terminal's, from better-spaces) while every agent there whose branch is known is on
++    // it. When one isn't, or its agents are on different branches, the space is split: the
++    // header shows no branch and each agent's row shows its own.
++    const branchOf = (a) => {
++      const p = allPanes.find((p) => p.pane === a.pane);
++      if (!p) return null;
++      if (p.branch) return p.branch;
++      if (!p.cwd) return null;
++      const on = allSpaces.find((s) => s.id === a.space)?.machine ?? null;
++      return this.taskBranches.get(branchKey(on, p.cwd))?.branch ?? null;
++    };
++    const spaceBranch = (space) => {
++      const wr = wrappers[space];
++      return wr?.repos.length && !wr.truncated && wr.repos.every((r) => r.branch && r.branch === wr.repos[0].branch) ? wr.repos[0].branch : null;
++    };
++    const agentBranches = new Map(); // agent branch: space -> the known branches of its agents
++    for (const a of list) {
++      const b = branchOf(a);
++      if (!b) continue;
++      if (!agentBranches.has(a.space)) agentBranches.set(a.space, new Set());
++      agentBranches.get(a.space).add(b);
++    }
++    const split = (space) => {
++      const known = agentBranches.get(space) ?? new Set();
++      const own = spaceBranch(space);
++      return known.size > 1 || (own != null && [...known].some((b) => b !== own));
++    };
++    const shownBranch = (b) => (b === "(detached)" ? "detached" : b);
++
      const row = (a, i, subs = []) => {
        const pic = icon(a.program, 16, t.foreground);
        const more = detail.get(a.address);
-@@ -285,18 +443,22 @@ export default class Agents extends View {
+@@ -285,18 +536,22 @@ export default class Agents extends View {
        if (collapsed) {
          return h_flex()
            .id(`ag-${a.address}`)
@@ -321,7 +415,7 @@ index 4ec2d54..b4e9293 100644
        const isPinned = this.pins.includes(a.address);
        const pin = div()
          .id(`pin-${a.address}`)
-@@ -318,16 +480,22 @@ export default class Agents extends View {
+@@ -318,16 +573,29 @@ export default class Agents extends View {
        // Under a space header the space goes without saying; an automatic tab number says nothing.
        // Without a space header above (priority, pinned) the row names its space.
        const full = byPriority || isPinned;
@@ -329,6 +423,13 @@ index 4ec2d54..b4e9293 100644
 +      const inset = !full && boxed(a.space); // current space, running space: inset the whole row, including its background
 +      const name = full ? spaceName(a.space, a.space_name) || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a)); // wrapper repos
 +      const repo = repoOf(a); // wrapper repos
++      // agent branch: in a split space the row says its branch, after the name in the header's
++      // branch green, both cut short as the row narrows; a tab named after its branch (as tk-octo
++      // names it) gets the branch mark in front of the name instead of the name twice.
++      const ownBranch = split(a.space) ? branchOf(a) : null;
++      const branchText = ownBranch ? shownBranch(ownBranch) : null;
++      const branchIsName = branchText === name;
++      const branchMark = () => svg("mods/workspace-chrome/git-branch.svg").size(10).flex_none().text_color(t.ansi2 ?? t.dim);
        return h_flex()
          .id(`ag-${a.address}`)
 -        .px(8)
@@ -348,15 +449,20 @@ index 4ec2d54..b4e9293 100644
          .cursor_pointer()
          .hover((s) => s.bg(t.hover))
          .on_hover((on, cx) => {
-@@ -343,12 +511,14 @@ export default class Agents extends View {
+@@ -343,12 +611,18 @@ export default class Agents extends View {
              cx.notify();
            })).child(pic)))
          .child(h_flex().flex_1().min_w(0).gap(5).items_center()
 -          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
+-          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
+-        .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
++          .when(branchIsName, (el) => el.child(branchMark())) // agent branch
 +          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground)
 +            .when(isCur(a), (el) => el.font_semibold()).child(name)) // current highlight
-           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
--        .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
++          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`)))
++          .when(Boolean(branchText) && !branchIsName, (el) => el.child(h_flex().flex_shrink(1).min_w(0).max_w(140).gap(3).items_center() // agent branch
++            .child(branchMark())
++            .child(div().min_w(0).truncate().text_size(fs(10.5)).text_color(t.ansi2 ?? t.dim).child(branchText)))))
 +        .when(Boolean(repo), el => el.child(div().flex_none().text_size(fs(10.5)).text_color(t.dim).tooltip(`In ${repo}/`).child(repo))) // wrapper repos
 +        .when(Boolean(machine), el => el.child(div().text_size(fs(10)).text_color(t.dim).child(machine)))
          .when(subs.length > 0, el => el.child(fold(a, subs)))
@@ -366,7 +472,7 @@ index 4ec2d54..b4e9293 100644
          .child(this.status(t, a, byPriority && !isPinned));
      };
  
-@@ -369,12 +539,12 @@ export default class Agents extends View {
+@@ -369,12 +643,12 @@ export default class Agents extends View {
        return h_flex()
          .id(g.id)
          .px(8)
@@ -382,7 +488,7 @@ index 4ec2d54..b4e9293 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,9 +559,87 @@ export default class Agents extends View {
+@@ -389,9 +663,87 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -403,8 +509,8 @@ index 4ec2d54..b4e9293 100644
 +      // (`unread`) keeps its last branch, as the Spaces list shows it, until it is read again.
 +      const wr = wrappers[space];
 +      const label = spaceName(space, g.label);
-+      const common = wr?.repos.length && !wr.truncated && wr.repos.every((r) => r.branch && r.branch === wr.repos[0].branch) ? wr.repos[0].branch : null;
-+      const branch = common ? (common === "(detached)" ? "detached" : common) : null; // none: not read yet, or repos differ
++      const common = split(space) ? null : spaceBranch(space); // agent branch: none over agents on other branches
++      const branch = common ? shownBranch(common) : null; // none: not read yet, or repos differ
 +      // branch color: green, yellow when a repo isn't on the task's branch, as the Spaces list
 +      // draws it (its offBranch: the task file's REPO_BRANCH, else the task folder with - as /).
 +      const off = Boolean(branch) && wr.repos.some((r) => r.branch === "(detached)" || (r.expected ? r.branch !== r.expected : r.branch.replaceAll("/", "-") !== wr.task));
@@ -471,7 +577,7 @@ index 4ec2d54..b4e9293 100644
  
      return v_flex()
        .size_full()
-@@ -399,44 +647,44 @@ export default class Agents extends View {
+@@ -399,44 +751,44 @@ export default class Agents extends View {
        .bg(t.chrome)
        .border_t(1)
        .border_color(t.border)
