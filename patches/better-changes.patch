@@ -6,18 +6,18 @@ index 0000000..037f6c8
 @@ -0,0 +1 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
 diff --git a/main.js b/main.js
-index a893bae..e8efa74 100644
+index a893bae..afc48d4 100644
 --- a/main.js
 +++ b/main.js
-@@ -1,9 +1,34 @@
+@@ -1,9 +1,33 @@
 +// Changed from munza/herdr-mods@77d94f7: a repo picker for workbranch wrapper folders
 +// (code marked "wrapper repos"), a multi-line commit message box with the buttons under it
 +// (marked "commit box"), a button that asks an AI for the commit message (marked "ai message"),
 +// a Push button beside Commit (marked "push button"), a Markdown file opened in the space's Markdown tab (tkhwang-markdown,
 +// on Diff) instead of the diff tab, and the folder kept while that tab is shown (marked "markdown tab", with
 +// markdown.js), the folder Files and Git show too, with the folder bar under the header (marked "panel folder", with
-+// panel-folder.js), the panel and its diff tab in the font, size and line height the layout's Changes
-+// block sets (marked "changes font", with typography.js), file and folder icons from file-icons' Material
++// panel-folder.js), the panel and its diff tab in the font, text size and line height set for the side
++// panels (marked "panel font", with typography.js and panel-font.js), file and folder icons from file-icons' Material
 +// Icon Theme set (marked "file icons", with its lookup.js and icons.js), the diff's code in syntax colors
 +// on its green and red bands (marked "syntax colors", with syntax.js), and mod.json "place" is "none" (it
 +// sits in the Changes slot).
@@ -30,7 +30,6 @@ index a893bae..e8efa74 100644
 +import {
 +  em,
 +  codeFont,
-+  publishLook,
 +  changesFont,
 +  lineHeight,
 +  diffLineHeight,
@@ -48,7 +47,7 @@ index a893bae..e8efa74 100644
  import {
    spaces,
    panes,
-@@ -18,8 +43,31 @@ import {
+@@ -18,8 +42,31 @@ import {
    run,
    layout,
    nextCommand,
@@ -80,7 +79,7 @@ index a893bae..e8efa74 100644
  // Status polling must not take optional index locks or trigger filesystem-monitor
  // helpers. Diff reads also disable external diff/textconv helpers at the call site.
  const READ_ONLY_GIT_OPTIONS = [
-@@ -29,33 +77,109 @@ const READ_ONLY_GIT_OPTIONS = [
+@@ -29,33 +76,109 @@ const READ_ONLY_GIT_OPTIONS = [
    "-c",
    "diff.autoRefreshIndex=false",
  ];
@@ -200,11 +199,7 @@ index a893bae..e8efa74 100644
  // One View class serves two roles: a sidebar and a regular diff tab. Each copy
  // owns its local state; shared("better-changes.*") connects the separate copies.
  export default class Changes extends View {
-@@ -72,20 +196,32 @@ export default class Changes extends View {
-       (localStorage.getItem("better-changes.diff-layout") === "split" ? "split" : "inline");
-     if (this.mode === "sidebar" || !shared("better-changes.diff-layout"))
-       setShared("better-changes.diff-layout", this.diffLayout);
-+    if (this.mode === "sidebar") publishLook(props() ?? _props); // changes font
+@@ -75,17 +198,28 @@ export default class Changes extends View {
      // Local display state. Collapsed folders use "scope:path" keys so staged
      // and unstaged groups can collapse the same directory independently.
      this.splitOffset = 0;
@@ -235,7 +230,7 @@ index a893bae..e8efa74 100644
      this.startPolling(cx);
      this.listenForCommands(cx);
      this.refresh(cx);
-@@ -168,7 +304,63 @@ export default class Changes extends View {
+@@ -168,7 +302,63 @@ export default class Changes extends View {
        ? ((shared("better-changes.diff-tabs") ?? {})[this.diffSpace]?.source ??
            this.source ??
            location())
@@ -300,7 +295,7 @@ index a893bae..e8efa74 100644
    }
  
    // Include both cwd and machine: identical paths on different machines are
-@@ -213,6 +405,11 @@ export default class Changes extends View {
+@@ -213,6 +403,11 @@ export default class Changes extends View {
        this.error = null;
        this.note = null;
        this.watched = null;
@@ -312,7 +307,7 @@ index a893bae..e8efa74 100644
        this.message = "";
        this.input.set_value("");
      }
-@@ -224,6 +421,23 @@ export default class Changes extends View {
+@@ -224,6 +419,23 @@ export default class Changes extends View {
          const top = await this.git(["rev-parse", "--show-toplevel"], cwd, on);
          if (context !== this.contextKey()) return;
          if (top.code !== 0) {
@@ -336,7 +331,7 @@ index a893bae..e8efa74 100644
            this.root = null;
            this.files = [];
            this.rows = [];
-@@ -249,7 +463,20 @@ export default class Changes extends View {
+@@ -249,7 +461,20 @@ export default class Changes extends View {
          ];
          for (const stat of stats)
            if (stat.code !== 0) throw Error(stat.stderr || "Cannot read change statistics");
@@ -357,7 +352,7 @@ index a893bae..e8efa74 100644
          const files = changedFiles(
            status.stdout,
            stats.map((r) => r.stdout),
-@@ -269,14 +496,90 @@ export default class Changes extends View {
+@@ -269,14 +494,90 @@ export default class Changes extends View {
            if (this.path && !this.diffLoading) this.loadDiff(cx);
          }
        } catch (error) {
@@ -449,7 +444,7 @@ index a893bae..e8efa74 100644
    watch(root, cx) {
      if (this.on || this.watched === root) return;
      this.watched = root;
-@@ -304,10 +607,18 @@ export default class Changes extends View {
+@@ -304,10 +605,18 @@ export default class Changes extends View {
        scope,
        at: Date.now(),
      };
@@ -469,7 +464,7 @@ index a893bae..e8efa74 100644
      const name = file.path.split("/").pop();
      // Publish before opening/selecting the tab so its View sees the latest pick.
      // A pending timestamp prevents rapid clicks from creating duplicate tabs.
-@@ -469,7 +780,17 @@ export default class Changes extends View {
+@@ -469,7 +778,17 @@ export default class Changes extends View {
            .map((line) =>
              line.length > MAX_LINE_LENGTH ? line.slice(0, MAX_LINE_LENGTH) + "…" : line,
            );
@@ -488,7 +483,7 @@ index a893bae..e8efa74 100644
          this.width = Math.max(300, ...visible.map((line) => line.length * em(0.7) + 110));
        } catch (error) {
          if (token === this.diffToken && context === this.contextKey()) {
-@@ -486,7 +807,7 @@ export default class Changes extends View {
+@@ -486,7 +805,7 @@ export default class Changes extends View {
    }
    // ── Git mutations (sidebar only) ──────────────────────────────────────────
  
@@ -497,7 +492,7 @@ index a893bae..e8efa74 100644
    // commit there is no HEAD, so remove index entries with git rm --cached.
    // Literal pathspecs keep names such as [sample].txt from acting as patterns.
    indexAction(action, path, cx) {
-@@ -537,6 +858,236 @@ export default class Changes extends View {
+@@ -537,6 +856,236 @@ export default class Changes extends View {
      });
    }
  
@@ -734,7 +729,7 @@ index a893bae..e8efa74 100644
    // Commit the existing index, not all working-tree edits. On failure, keep the
    // message so the user can fix the problem and retry without retyping it.
    commit(cx) {
-@@ -580,6 +1131,130 @@ export default class Changes extends View {
+@@ -580,6 +1129,130 @@ export default class Changes extends View {
        }
      });
    }
@@ -865,16 +860,16 @@ index a893bae..e8efa74 100644
    // ── Shared controls and file rows ─────────────────────────────────────────
  
    icon(id, asset, label, action, t, active = false, disabled = false, size = 24) {
-@@ -615,7 +1290,7 @@ export default class Changes extends View {
+@@ -615,7 +1288,7 @@ export default class Changes extends View {
      const selected = this.currentSelection();
      return h_flex()
        .id(`change-${scope}-${file.path}`)
 -      .h(30)
-+      .h(listRowHeight(30)) // changes font
++      .h(listRowHeight()) // panel font
        .flex_none()
        .pl(8 + depth * 14)
        .pr(8)
-@@ -632,7 +1307,7 @@ export default class Changes extends View {
+@@ -632,7 +1305,7 @@ export default class Changes extends View {
        .hover((s) => s.bg(t.hover))
        .tooltip(file.path)
        .on_click((_e, cx) => this.pick(file, cx, scope))
@@ -883,7 +878,7 @@ index a893bae..e8efa74 100644
        .child(div().flex_1().min_w(0).truncate().child(name))
        .when(flat && parts.length > 0, (el) =>
          el.child(
-@@ -658,6 +1333,18 @@ export default class Changes extends View {
+@@ -658,6 +1331,18 @@ export default class Changes extends View {
            )
            .child(file.status),
        )
@@ -902,21 +897,20 @@ index a893bae..e8efa74 100644
        .when(scope !== "all", (el) =>
          el.child(
            this.icon(
-@@ -722,6 +1409,8 @@ export default class Changes extends View {
+@@ -722,6 +1407,7 @@ export default class Changes extends View {
  
    render() {
      const t = theme();
-+    const font = changesFont(); // changes font
-+    const line = lineHeight();
++    const font = changesFont(); // panel font
      const root = v_flex()
        .size_full()
        .min_h(0)
-@@ -731,17 +1420,76 @@ export default class Changes extends View {
+@@ -731,17 +1417,76 @@ export default class Changes extends View {
        .border_color(t.border)
        .bg(t.background)
        .text_color(t.foreground)
 +      .when(Boolean(font), (el) => el.font_family(font))
-+      .when(Boolean(line), (el) => el.line_height(line))
++      .line_height(lineHeight())
        .text_size(em(1));
      if (this.mode === "diff") return this.renderDiff(root, t);
      root.child(this.renderSidebarHeader(t));
@@ -989,7 +983,7 @@ index a893bae..e8efa74 100644
    renderSidebarHeader(t) {
      const head = h_flex()
        .h(44)
-@@ -830,6 +1578,21 @@ export default class Changes extends View {
+@@ -830,6 +1575,21 @@ export default class Changes extends View {
            .child(div().font_semibold().text_size(em(0.9)).child(label))
            .child(div().text_size(em(0.8)).text_color(t.dim).child(String(count)))
            .child(div().flex_1())
@@ -1011,16 +1005,16 @@ index a893bae..e8efa74 100644
            .child(
              this.icon(
                `changes-${action}-all`,
-@@ -892,7 +1655,7 @@ export default class Changes extends View {
+@@ -892,7 +1652,7 @@ export default class Changes extends View {
      const chevron = this.closed.has(closedKey) ? "chevron-right" : "chevron-down";
      return h_flex()
        .id(`changes-folder-${scope}-${row.path}`)
 -      .h(28)
-+      .h(listRowHeight(28)) // changes font
++      .h(listRowHeight()) // panel font
        .pl(8 + row.depth * 14)
        .gap(6)
        .flex_none()
-@@ -900,22 +1663,130 @@ export default class Changes extends View {
+@@ -900,22 +1660,130 @@ export default class Changes extends View {
        .rounded(5)
        .cursor_pointer()
        .hover((el) => el.bg(t.hover))
@@ -1154,7 +1148,7 @@ index a893bae..e8efa74 100644
        this.stagedCount &&
        !this.conflicts,
      );
-@@ -925,53 +1796,65 @@ export default class Changes extends View {
+@@ -925,53 +1793,65 @@ export default class Changes extends View {
        .flex_none()
        .border_t(1)
        .border_color(t.border)
@@ -1242,7 +1236,7 @@ index a893bae..e8efa74 100644
            ),
        );
    }
-@@ -999,7 +1882,11 @@ export default class Changes extends View {
+@@ -999,7 +1879,11 @@ export default class Changes extends View {
        .flex_none()
        .border_b(1)
        .border_color(t.border)
@@ -1255,22 +1249,22 @@ index a893bae..e8efa74 100644
        .child(
          div()
            .flex_1()
-@@ -1061,7 +1948,7 @@ export default class Changes extends View {
+@@ -1061,7 +1945,7 @@ export default class Changes extends View {
        root.child(
          div().p(14).text_color(t.dim).child("Select a changed file in Changes to view its diff."),
        );
 -    const height = Math.ceil(em(1.65));
-+    const height = diffLineHeight(); // changes font
++    const height = diffLineHeight(); // panel font
      const split = this.diffLayout === "split";
      if (split)
        root.child(
-@@ -1116,12 +2003,14 @@ export default class Changes extends View {
+@@ -1116,12 +2000,14 @@ export default class Changes extends View {
        this.pairedRows = splitDiffRows(this.rows);
      }
      const rows = split ? this.pairedRows : this.rows;
 +    const colors = syntaxColors(t); // syntax colors
      const listId = `factory-diff-${this.context}-${this.path}-${this.scope}-${this.diffLayout}`;
-+    const font = changesFont() ?? codeFont(); // changes font
++    const font = changesFont() ?? codeFont(); // panel font
      const viewport = div()
        .flex_1()
        .min_h(0)
@@ -1280,7 +1274,7 @@ index a893bae..e8efa74 100644
        .text_size(em(1));
      if (split)
        viewport.child(
-@@ -1130,7 +2019,7 @@ export default class Changes extends View {
+@@ -1130,7 +2016,7 @@ export default class Changes extends View {
            rows.length,
            height,
            (i) => String(i),
@@ -1289,7 +1283,7 @@ index a893bae..e8efa74 100644
          )
            .size_full()
            .on_scroll_wheel((e, cx) => {
-@@ -1159,7 +2048,9 @@ export default class Changes extends View {
+@@ -1159,7 +2045,9 @@ export default class Changes extends View {
                    height,
                    (i) => String(i),
                    (range) =>
@@ -1300,7 +1294,7 @@ index a893bae..e8efa74 100644
                  ).size_full(),
                ),
            ),
-@@ -1187,7 +2078,7 @@ export default class Changes extends View {
+@@ -1187,7 +2075,7 @@ export default class Changes extends View {
      cx.notify();
    }
  
@@ -1309,7 +1303,7 @@ index a893bae..e8efa74 100644
      if (row.kind !== "pair")
        return div()
          .h(height)
-@@ -1213,7 +2104,7 @@ export default class Changes extends View {
+@@ -1213,7 +2101,7 @@ export default class Changes extends View {
            .items_center()
            .overflow_hidden()
            .when(side === "right", (el) => el.border_l(1).border_color(t.border))
@@ -1318,7 +1312,7 @@ index a893bae..e8efa74 100644
            .when(!entry, (el) => el.bg(t.raised))
            .child(
              div()
-@@ -1237,13 +2128,11 @@ export default class Changes extends View {
+@@ -1237,13 +2125,11 @@ export default class Changes extends View {
                .overflow_hidden()
                .tooltip(entry?.text || "")
                .child(
@@ -1335,7 +1329,7 @@ index a893bae..e8efa74 100644
                ),
            ),
        );
-@@ -1251,7 +2140,7 @@ export default class Changes extends View {
+@@ -1251,7 +2137,7 @@ export default class Changes extends View {
      return line;
    }
  
@@ -1344,7 +1338,7 @@ index a893bae..e8efa74 100644
      if (row.kind === "@")
        return div().h(height).px(12).w_full().bg(t.raised).text_color(t.accent).child(row.text);
      const color = row.kind === "+" ? t.ansi2 : row.kind === "-" ? t.ansi1 : t.foreground;
-@@ -1260,7 +2149,7 @@ export default class Changes extends View {
+@@ -1260,7 +2146,7 @@ export default class Changes extends View {
        .w_full()
        .gap(8)
        .items_center()
@@ -1353,7 +1347,7 @@ index a893bae..e8efa74 100644
        .child(
          div()
            .w(38)
-@@ -1278,13 +2167,6 @@ export default class Changes extends View {
+@@ -1278,13 +2164,6 @@ export default class Changes extends View {
            .child(row.next === undefined ? "" : String(row.next)),
        )
        .child(div().w(12).flex_none().text_color(color).child(row.kind))
@@ -1499,75 +1493,38 @@ index 0000000..32435e5
 @@ -0,0 +1 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6z"/><path d="M18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1-2.1-.9 2.1-.9z"/></svg>
 diff --git a/typography.js b/typography.js
-index 4066bed..903f584 100644
+index 4066bed..4b2d4b8 100644
 --- a/typography.js
 +++ b/typography.js
-@@ -1,7 +1,31 @@
- // Herdr's mod API accepts px/rem, so resolve em-like multipliers from its live font settings.
--import { settings } from "herdr";
-+import { settings, fonts, shared, setShared } from "herdr";
-+
-+// changes font: the look the layout's Changes block sets in its props (`font`, `font_size`,
-+// `line_height`). The sidebar publishes it here; diff tabs open with other props.
-+const LOOK = "better-changes.font";
-+
-+/** @param {Record<string, unknown> | null | undefined} p */
-+export function publishLook(p) {
-+  const look = { family: p?.font ?? null, size: p?.font_size ?? null, line: p?.line_height ?? null };
-+  if (JSON.stringify(shared(LOOK) ?? null) !== JSON.stringify(look)) setShared(LOOK, look);
-+}
-+
-+/** @returns {{ family?: unknown, size?: unknown, line?: unknown }} */
-+function look() {
-+  const value = shared(LOOK);
-+  return value && typeof value === "object" ? value : {};
-+}
-+
-+/** @param {unknown} value */
-+function positive(value) {
-+  const n = Number(value);
-+  return Number.isFinite(n) && n > 0 ? n : null;
-+}
+@@ -1,13 +1,27 @@
+-// Herdr's mod API accepts px/rem, so resolve em-like multipliers from its live font settings.
++// Herdr's mod API accepts px/rem, so resolve em-like multipliers from the side panels' text size.
+ import { settings } from "herdr";
++import { panelFont, panelSize, panelLeading, panelLine, panelRow } from "./panel-font.js";
  
++// panel font: the panel and its diff tab are drawn in the font, text size and line height set
++// for the side panels (panel-font.js), in place of Herdr's interface text size.
  export function em(multiplier = 1) {
-+  const own = positive(look().size); // changes font
-+  if (own) return own * multiplier;
-   const config = settings();
-   const base = Number(config.ui_font_size ?? config.font_size);
-   return (Number.isFinite(base) && base > 0 ? base : 14) * multiplier;
-@@ -11,3 +35,35 @@ export function codeFont() {
+-  const config = settings();
+-  const base = Number(config.ui_font_size ?? config.font_size);
+-  return (Number.isFinite(base) && base > 0 ? base : 14) * multiplier;
++  return panelSize() * multiplier;
+ }
+ 
+ export function codeFont() {
    const config = settings();
    return config.font_family ?? config.font ?? config.ui_font_family ?? config.ui_font;
  }
 +
-+// The layout's font when this machine has it; null keeps Herdr's fonts. fonts() is empty
-+// where no fonts are loaded (`herdr-app check`), so the name is used as given there.
-+const installed = new Map();
-+export function changesFont() {
-+  const name = look().family;
-+  if (typeof name !== "string" || !name.trim()) return null;
-+  if (!installed.has(name)) {
-+    const list = fonts();
-+    if (!list.length) return name;
-+    installed.set(name, list.includes(name));
-+  }
-+  return installed.get(name) ? name : null;
-+}
++// The side panels' font when this machine has it; null keeps Herdr's fonts.
++export const changesFont = panelFont;
 +
-+// The layout's line height, a multiple of the text size; null keeps the upstream spacing.
-+export function lineHeight() {
-+  return positive(look().line);
-+}
++// The line height, as a multiple of the text size.
++export const lineHeight = panelLeading;
 +
 +// A diff line, in px.
-+export function diffLineHeight() {
-+  return Math.ceil(em(lineHeight() ?? 1.65));
-+}
++export const diffLineHeight = () => panelLine();
 +
 +// A file or folder row, in px: a line and 2px above and below it, never under the 20px
-+// stage button; `fallback` (upstream's fixed height) without a line height.
-+/** @param {number} fallback */
-+export function listRowHeight(fallback) {
-+  const line = lineHeight();
-+  return line ? Math.max(22, Math.ceil(em(line)) + 4) : fallback;
-+}
++// stage button.
++export const listRowHeight = () => panelRow(22);

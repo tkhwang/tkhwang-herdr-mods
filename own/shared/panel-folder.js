@@ -4,11 +4,13 @@
 // The folder bar under each panel's header picks another of the tab's panes, or any folder on
 // this machine, for that tab; a pick holds until another one is made, and a picked pane that
 // closes hands back to the main pane. A tab with no terminal (the Changes diff tab, the file
-// tab) keeps the folder it was opened from. The same file lives in files-dev,
-// better-changes and git-graph: keep the copies the same.
+// tab) keeps the folder it was opened from. The bar's text follows the panels' text size
+// (panel-font.js). The same file lives in files-dev, better-changes and git-graph: keep the
+// copies the same.
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, machines, shared, setShared, pickFolder, home } from "herdr";
+import { panelPx } from "./panel-font.js"; // panel font
 
 // { tab id: { pane } | { cwd } }: the pane, or the folder on this machine, picked for a tab.
 // A tab without an entry shows its main pane's folder.
@@ -94,7 +96,7 @@ export function folderBar(t, id) {
   if (!chips.some((c) => c.cwd === now.cwd)) chips.push({ cwd: now.cwd, n: null, pane: null, branch: null });
   const chip = (c, i) => {
     const lit = c.cwd === now.cwd;
-    return h_flex().id(`${id}-${i}`).h(24).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12)
+    return h_flex().id(`${id}-${i}`).h(24).px(8).gap(5).flex_none().items_center().rounded(6).text_size(panelPx(12))
       .bg(lit ? t.selected : t.background).text_color(lit ? t.foreground : t.muted)
       .when(lit, (el) => el.font_semibold())
       .when(!lit && Boolean(c.pane), (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)))
@@ -102,16 +104,16 @@ export function folderBar(t, id) {
       .on_mouse_down("left", stop)
       // The main pane's folder is no pick: choosing it clears the tab's pick.
       .on_click(() => { if (!lit && c.pane) setPick(tab.id, c.cwd === main.cwd ? null : { pane: c.pane }); })
-      .when(c.n !== null, (el) => el.child(div().text_size(11).text_color(t.dim).child(String(c.n))))
+      .when(c.n !== null, (el) => el.child(div().text_size(panelPx(11)).text_color(t.dim).child(String(c.n))))
       .child(div().max_w(150).truncate().child(nameOf(c.cwd, on)))
-      .when(Boolean(c.branch), (el) => el.child(div().max_w(120).truncate().text_size(11).text_color(t.dim).child(c.branch)));
+      .when(Boolean(c.branch), (el) => el.child(div().max_w(120).truncate().text_size(panelPx(11)).text_color(t.dim).child(c.branch)));
   };
   const bar = h_flex().id(id).h(FOLDER_BAR_H).flex_none().px(8).gap(4).items_center().border_b(1).border_color(t.border)
     .overflow_x_scrollbar().children(chips.map(chip));
   if (on) return bar;
   const at = tab.id;
   return bar.child(div().flex_1()).child(
-    h_flex().id(`${id}-other`).h(24).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12).text_color(t.muted)
+    h_flex().id(`${id}-other`).h(24).px(8).gap(5).flex_none().items_center().rounded(6).text_size(panelPx(12)).text_color(t.muted)
       .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
       .tooltip("Show another folder on this machine in Files, Changes and Git")
       .on_mouse_down("left", stop)

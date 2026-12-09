@@ -41,7 +41,7 @@
         "path": "defaults/mods/files"
       },
       "license": "herdr",
-      "shared": ["markdown.js", "panel-folder.js"]
+      "shared": ["markdown.js", "panel-folder.js", "panel-font.js"]
     },
     "tabs-dev": {
       "kind": "herdr",
@@ -97,7 +97,7 @@
           "license": "file-icons"
         }
       ],
-      "shared": ["markdown.js", "panel-folder.js", "syntax.js"]
+      "shared": ["markdown.js", "panel-folder.js", "panel-font.js", "syntax.js"]
     },
     "better-tabs": {
       "kind": "oss",
@@ -126,7 +126,7 @@
         "path": "mods/git-graph"
       },
       "license": "herdr-git-graph",
-      "shared": ["panel-folder.js"]
+      "shared": ["panel-folder.js", "panel-font.js"]
     },
     "markdown-browser": {
       "kind": "oss",
@@ -154,7 +154,7 @@
         "path": "file-icons/mods/file-icons"
       },
       "license": "file-icons",
-      "shared": ["markdown.js"]
+      "shared": ["markdown.js", "panel-font.js"]
     },
     "copy-on-select": {
       "kind": "fetch",
@@ -175,6 +175,10 @@
     },
     "tkhwang-update": {
       "kind": "own"
+    },
+    "tkhwang-panel-font": {
+      "kind": "own",
+      "shared": ["panel-font.js"]
     }
   },
   "themes": [
