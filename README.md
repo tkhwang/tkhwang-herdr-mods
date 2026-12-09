@@ -24,6 +24,7 @@ After a first `apply`, restart Herdr (it sees new mod folders at start) and pick
 | **Window switch**<br>`tkhwang-view-mode` | a [1] \| [1\|2] \| [1\|2/3] switch between `+` and Files: the shown tab's main window alone, with one window beside it, or with two stacked beside it |
 | **Side panel, Files**<br>`file-icons` | the focused pane's folder as a tree with VS Code's Material Icon Theme icons and git letters; a file clicked there opens in the file tab in the center, as a file in Changes opens its diff |
 | **Side panel**<br>`better-changes`, `git-graph` | Changes and Git show one folder, the tab's first pane (its main window), or a pane or folder picked in the folder bar under each panel's header; the focus no longer moves them |
+| **Side panel, font**<br>`tkhwang-panel-font` | Files, Changes and Git in one font, text size and line height, set under **Side panel** in Mod settings (**⌘⌥,**); a change shows in all three at once |
 | **Side panel, Changes**<br>`better-changes` | staged/unstaged groups, a tree that joins a folder holding only one folder into one row (`src/main/java`), diffs with the code in syntax colors, a discard button on unstaged files and the Unstaged header (click twice, the second on a red **Discard?** or **Delete?** within 5 s: back to the staged copy, or an untracked or `git add -N` file deleted; what Git leaves in place is named in a note), a repo picker in workbranch wrappers, AI commit messages, a Push button, the Files panel's Material icons; a Markdown file opens in the file tab instead of the diff tab |
 | **Center, file tab**<br>`tkhwang-markdown` | a file clicked in Files (or a Markdown file in Changes), in a tab of its own with **View** \| **Diff** \| **Edit** in its header: a Markdown file formatted and any other as its source in syntax colors, what changed since the last commit in the same colors, or the file in Herdr's editor, saved as you type and never over a change made meanwhile |
 | **Side panel, Git**<br>`git-graph` | a commit graph, or a Manygit list in a folder of repos |
@@ -43,8 +44,8 @@ Other people's code and mine are kept apart, so it is always clear what I change
 | `upstream/<mod>/` | theirs | the mod as its source ships it, at the commit `sources.json` pins; never edited by hand |
 | `upstream/<mod>.extra/` | theirs | single files taken into that mod from another repo (`navigation.js` from filipores/herdr-spaces-status; `lookup.js` and `icons.js` from file-icons) |
 | `patches/<mod>.patch` | mine | everything I changed in that mod, as one diff against its upstream |
-| `own/shared/` | mine | files several mods carry the same copy of: `panel-folder.js`, `markdown.js`, `syntax.js`, `ports.js`, `play.svg`, `pause.svg`, `stop.svg` |
-| `own/mods/<mod>/` | mine | mods written from scratch: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update` |
+| `own/shared/` | mine | files several mods carry the same copy of: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `play.svg`, `pause.svg`, `stop.svg` |
+| `own/mods/<mod>/` | mine | mods written from scratch: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font` |
 | `config/` | mine | `layouts/tkhwang-herdr.json`, `settings.json`, `keys.json`; `mod-settings.json`, each mod's `settings` (below) |
 | `licenses/<source>/` | theirs | each source's `LICENSE` and `NOTICE`, as shipped at the pinned commit; `NOTICE-<commit>` beside it while mods from one source are pinned at different commits |
 | `sources.json` | | where each mod comes from: repo, path, commit (and tag), license, extra files, shared files |
@@ -120,7 +121,7 @@ In `config/` and `own/`.
 <details>
 <summary><b><code>config/layouts/tkhwang-herdr.json</code></b> · the window</summary>
 
-Clone of the shipped `main` layout; its spaces block points to `better-spaces`, its agents block to `agents-dev`, its Files block to `file-icons`, its Changes slot to `better-changes`, its tab bar to `better-tabs` (its Files, Changes and Git buttons in the block's `props`), a 0px `view-mode` block at the bottom to `tkhwang-view-mode` (beside copy-on-select's), its side panel (`panel-body`) has a third block, `graph`, for `git-graph`, and its `work` column floats a block, `mods-update`, at its bottom center for `tkhwang-update`. Its theme is Catppuccin: `herdr-catppuccin` (Mocha) in dark mode, `herdr-catppuccin-latte` in light mode.
+Clone of the shipped `main` layout; its spaces block points to `better-spaces`, its agents block to `agents-dev`, its Files block to `file-icons`, its Changes slot to `better-changes`, its tab bar to `better-tabs` (its Files, Changes and Git buttons in the block's `props`), a 0px `view-mode` block at the bottom to `tkhwang-view-mode` and a 0px `panel-font` block to `tkhwang-panel-font` (beside copy-on-select's), its side panel (`panel-body`) has a third block, `graph`, for `git-graph`, and its `work` column floats a block, `mods-update`, at its bottom center for `tkhwang-update`. Its theme is Catppuccin: `herdr-catppuccin` (Mocha) in dark mode, `herdr-catppuccin-latte` in light mode.
 
 </details>
 
@@ -140,9 +141,30 @@ With `file-icons` in the Files block (it has no folder bar and follows the focus
 
 The shipped panels follow the focused pane, each on its own, so a click on a second or third pane, or the tab bar's view switch moving the focus, moved Files, Changes and Git to other folders. The three now show one folder for the shown tab, whatever has the focus: its main window's, the tab's first pane, which the tab bar's 1 shows.
 
-A folder bar under each panel's header has a chip for each folder the tab's panes are in, numbered by the first pane there and with its branch, and **Folder…**, which picks any folder on this machine in the system's folder picker (not in a space on another machine). The lit chip is the folder all three show. A click on another chip lights it in all three for that tab, until another pick: a picked pane is followed as it changes folder, and once it closes the main pane is back. Picks are kept by tab in the shared `panel-folder.picks`. The Changes diff tab and the file tab have no bar and keep the folder they were opened from.
+A folder bar under each panel's header has a chip for each folder the tab's panes are in, numbered by the first pane there and with its branch, and **Folder…**, which picks any folder on this machine in the system's folder picker (not in a space on another machine). The lit chip is the folder all three show. A click on another chip lights it in all three for that tab, until another pick: a picked pane is followed as it changes folder, and once it closes the main pane is back. Picks are kept by tab in the shared `panel-folder.picks`. The Changes diff tab and the file tab have no bar and keep the folder they were opened from. The bar's text follows the panels' text size (`panel-font.js`, below); its height stays.
 
 Herdr can list an agent's terminal in a folder other than the one the agent works in; **Folder…** shows the right one then. It is one file, `own/shared/panel-folder.js`, that `sync.sh` copies into all three mods. Edit it in any of them in the app: `backup` takes it back, and stops if the three copies differ.
+
+</details>
+
+<details>
+<summary><b><code>own/mods/tkhwang-panel-font</code>, <code>own/shared/panel-font.js</code></b> · one font for Files, Changes and Git</summary>
+
+**Marker:** `panel font`, in `file-icons`, `better-changes` and `git-graph`, and in `own/shared/panel-folder.js`
+
+Files, Changes (its diff tab too) and Git are drawn in one font, text size and line height, set in Mod settings (`better-config`, ⌘⌥,) under **Side panel**:
+
+- **Font** (`font`): the font family, by its name on this machine (`Inconsolata Nerd Font Mono` here, narrow and tall, so more of a file name and a diff line fits). Empty, or a font this machine doesn't have: the interface font, and the terminals' font for code (a diff, and Git's labels and hashes), as shipped. It is a text box, not a list of the installed fonts: better-config draws choices only from a list a schema spells out.
+- **Text size** (`font_size`, 9 to 24 px, 13 unless set; 15 here): the size of a panel's body text: a file's name in Files and Changes, a commit's description in Git, the code of a diff in Changes. Smaller text (counts, branch names, column heads, Git's labels and its diff) keeps its share of it.
+- **Line height** (`line_height`, 100 to 220 %, 160 unless set; 130 here): a line's height as a share of the text size. A diff line is that tall; a row of files, folders or commits is 4 px taller, and never under 22 px. Text that runs over several lines in Changes and Git, such as a commit's message, is spaced by it too.
+
+Headers, toolbars, buttons and icons keep their heights and sizes. In Git a label is as wide as its text at 0.6 of the text size a character, upstream's measure for a monospace font: a narrower font leaves room at a label's ends (its text sits in the middle), and a proportional one can be cut. Git's Date, Author and Commit columns keep the width they were dragged to as a share of the text size.
+
+`tkhwang-panel-font` only holds the settings. It draws nothing and sits in a 0px block of the layout (`panel-font`). `mod.schema.json` beside its `mod.json` describes the three settings for better-config, which writes them to that `mod.json`. Herdr starts a mod again when one of its files is saved, and each start reads the `settings` block and publishes it as the shared `tkhwang-panel-font.look` (`{ font, font_size, line_height }`, each within its limits; a `mod.json` that can't be read leaves the look as it was). Every mod draws again when a shared value changes, and the panels read the look as they draw, so a change shows in all of them at once. The look is kept across restarts, so the panels have it before the mod's first start. `./sync.sh backup` keeps the values in `config/mod-settings.json` (Mod settings, above). It runs no programs and reaches no network; the only file it reads is its own `mod.json`.
+
+`own/shared/panel-font.js` is what the panels read it with: `panelFont()` (the font, when this machine has it), `panelSize()`, `panelPx(px, base)` (a size with the share of the set size that `px` has of `base`, the body text size a panel was written around: 13 in Files, 12.5 in Git), `panelLeading()`, `panelLine(size)` and `panelRow(min)`. It is one file that `sync.sh` copies into `tkhwang-panel-font`, `file-icons`, `better-changes`, `git-graph` and `files-dev`: edit it in any of them in the app, and `backup` takes it back, and stops if the copies differ. `files-dev` carries it for the folder bar's text alone: its own tree, like `changes-dev`, keeps its shipped sizes.
+
+These were the layout's `changes` block props (`font`, `font_size`, and `line_height` as a multiple), which only Changes read. Herdr's own font settings can't do this: the terminal and interface fonts and sizes are app-wide, and a `ui_font` on a block's node doesn't reach the mod.
 
 </details>
 
@@ -307,7 +329,7 @@ The layout's `spaces` block props size the list, in the interface font (marked `
 <details>
 <summary><b><code>better-changes</code></b> · side panel, Changes · <a href="https://github.com/munza/herdr-mods/tree/main/better-changes">munza/herdr-mods</a> at <code>77d94f7</code>, patched</summary>
 
-**Markers:** `wrapper repos`, `commit box`, `ai message`, `push button`, `markdown tab`, `panel folder`, `changes font`, `file icons`, `syntax colors`
+**Markers:** `wrapper repos`, `commit box`, `ai message`, `push button`, `markdown tab`, `panel folder`, `panel font`, `file icons`, `syntax colors`
 
 [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-changes) at `77d94f7` (staged/unstaged groups with stage buttons, tree/flat list, inline/side-by-side diff in one reusable tab), in the Changes slot. Patched with the same `wrapper repos` repo picker (it commits staged changes of the picked repo only), and `mod.json` `place` is `none` so it doesn't also dock a second right sidebar. The commit message is a text area (3 to 8 rows) with the buttons under it, Message, Commit and Push filling the row 1 : 2 : 1 (marked `commit box`; `BUTTON_WEIGHTS` at the top of `main.js`). They keep their look while the panel rereads git (every 10 s and on every file change), and a press during that runs as soon as it ends (`whenLoaded`).
 
@@ -315,12 +337,7 @@ A sparkle **Message** button left of Commit asks an AI for the message from the 
 
 A **Push** button right of Commit sends HEAD to its upstream branch, showing how many commits it is ahead as of the last fetch (`Push ↑2`); a branch with no upstream goes to its remote (else `origin`, else the only remote) under its own name and is tracked from then on, and counts what that remote lacks: against its branch of the same name when it has one (pushed from a terminal without `-u`), else against every branch it has, so a branch just made off one of them has nothing to push (marked `push button`; `push.svg`, `pushTarget` and `pushHead` in `main.js`). It turns solid when there is something to push and nothing staged to commit. It never forces: a push the remote rejects shows git's reason as a note. It is off when nothing is ahead as of the last fetch, on a detached HEAD, with no remote, or when the upstream is another local branch. It runs `git push` with your git credentials, and Herdr stops it after 30 s like any command.
 
-The panel and its diff tab take their look from the layout's `changes` block props (marked `changes font`; `typography.js`):
-- `font`: the font family (`Inconsolata Nerd Font Mono` here, narrow and tall, so more of a file name and a diff line fits). Without it, or when that font isn't installed, the panel is in the interface font and the diff in the terminals' font, as upstream.
-- `font_size`: the text size in px that every size in the panel scales from (15 here). Without it, the interface text size.
-- `line_height`: a line's height as a multiple of the text size (1.3 here). A diff line is that tall, a file or folder row 4 px taller (at least 22 px, for the stage button). Without it, upstream's 1.65 for diff lines and 30 px and 28 px rows.
-
-The sidebar passes them to the diff tab through the shared `better-changes.font` when the panel starts. Herdr's own font settings can't do this: the terminal and interface fonts and sizes are app-wide, and a `ui_font` on the block's node doesn't reach the mod.
+The panel and its diff tab are drawn in the side panels' font, text size and line height (marked `panel font`; `typography.js`, over `panel-font.js`, above): every size in the panel scales from the set text size (`em`), a diff line is one line at the set line height, and a file or folder row is 4 px taller (at least 22 px, for the stage button). The diff tab reads the same shared look, so it needs nothing passed to it.
 
 The diff tab draws the code in syntax colors, inline and side by side (marked `syntax colors`; `syntax.js`, above): an added or removed line keeps its `+` or `−` in green or red and sits on a green or red band, stronger than upstream's since its text is no longer green or red itself. A file in a language `syntax.js` doesn't know keeps upstream's green and red text.
 
@@ -350,7 +367,7 @@ The buttons are the `tabs` block's `props.buttons` in `config/layouts/tkhwang-he
 <details>
 <summary><b><code>git-graph</code></b> · side panel, Git · <a href="https://github.com/rabeeh-ta/herdr-git-graph">rabeeh-ta/herdr-git-graph</a> at <code>4a9cd1e</code> (v0.3.1), patched</summary>
 
-**Markers:** `review fixes`, `panel folder`
+**Markers:** `review fixes`, `panel folder`, `panel font`
 
 [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph) at `4a9cd1e` (v0.3.1): a commit graph of the focused terminal's repository after VS Code's Git Graph (colored lanes, branch/remote/tag labels, an uncommitted row, commit details and diffs; double-click a branch to check it out, right-click for checkout, merge, rebase, cherry pick, revert, reset, tag, branch, push, commit and stash, each asking first in a dialog), and in a folder of repositories (a workbranch wrapper) a Manygit list of them with branch, uncommitted count and ahead/behind. Opened from the tab bar's **Git** button into the side panel's `graph` block.
 
@@ -363,6 +380,8 @@ Patched with six fixes from this repo's review (marked `review fixes`):
 - The menu's first item can't be started twice.
 
 In the side panel it shows the folder Files and Changes show, with the folder bar under its header, instead of the focused terminal's, and its hints for a folder without a repository point at that bar; opened as a pane with a folder it keeps that folder (marked `panel folder`; `panel-folder.js`, below).
+
+It is drawn in the side panels' font, text size and line height (marked `panel font`; `fs`, `diffRowH`, `col` and `relabel` in `graph.js`, `labelsOf`'s `scale` in `git.js`, with `panel-font.js`): every text size keeps its share of the set one (the panel was written around 12.5 px), a commit row is a list row at the set line height (24 px as shipped), a diff line a line of the diff's smaller text (20 px as shipped), the set line height spaces the rest of its text too (a commit's message and details, which sit in no row of a fixed height), and the set font, when there is one, also draws the labels, hashes and diffs the terminals' font drew. A Manygit folder heading grows past its shipped 26 px when its line of text asks for more. Labels are made again when the text size changes, since a press is matched to a label by its width, and the Date, Author and Commit columns keep their dragged width as a share of the text size. Its menus, dialogs and settings popup keep their own sizes.
 
 It runs `git`, and for Manygit `find` and `env`; git reaches the network only on Fetch, Fetch all, Pull, Push or deleting a remote branch, and the mod itself asks GitHub's public releases API once a day for a newer release (**Stop checking** in its update window, or `CHECK = false` in `update.js`, turns that off). Herdr stops a command after 30 s, so a slow fetch or push can fail there.
 
@@ -382,11 +401,13 @@ It reads the previewed file and watches its folder; opening in the default app r
 <details>
 <summary><b><code>file-icons</code></b> · side panel, Files · <a href="https://github.com/LaiqianDS/herdr-mods/tree/main/file-icons">LaiqianDS/herdr-mods</a> at <code>eae0b91</code>, patched</summary>
 
-**Markers:** `markdown tab`, `file tab`
+**Markers:** `markdown tab`, `file tab`, `panel font`
 
 [LaiqianDS/herdr-mods](https://github.com/LaiqianDS/herdr-mods/tree/main/file-icons) at `eae0b91`; from [cybertron288/herdr-mods](https://github.com/cybertron288/herdr-mods/tree/main/file-icons), with its icon lookup moved into `lookup.js`. In the layout's `files` block in place of `files-dev`: Herdr's Files panel with the icons of VS Code's [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) 5.40.0 (1,184 SVGs in `icons/`, about 5 MB; light themes get the light variants). It lists the focused pane's folder as a tree opened one folder at a time, folders first and `.git` left out, at most 500 entries a folder and 5,000 in all; changed files carry a git letter (`A`, `M`, `D`, `U`); a click on a file shows its text read-only, with syntax colors, until **←**. It refreshes every 10 s, and on a change under the folder when it is on this computer.
 
 Patched so a click on a file shows it in the file tab in the center (`tkhwang-markdown`, above) on View, as a click in Changes shows a diff: a Markdown file formatted, any other as its source in syntax colors. The read-only preview in the panel, and its **←**, are gone, and the panel always shows its tree. The file's row is lit while that tab shows it, and while that tab is the shown one the tree stays on the folder the file came from instead of jumping to the space's folder (marked `markdown tab` and `file tab`; `markdown.js`, the same file as in `better-changes`). The click passes the file's icon in both theme lightnesses, which the tab draws in its header.
+
+The tree is drawn in the side panels' font, text size and line height (marked `panel font`; `panel-font.js`): the set font and text size in place of the interface font at 13 px, and a row at the set line height in place of a fixed 28 px. The icons keep their 16 px.
 
 Its icons also show in Changes (`better-changes`' `file icons` reads them from `mods/file-icons/icons/`), so keep it installed. It runs `sh` to list a folder (`powershell` on Windows) and `git rev-parse` and `git status` (no optional locks), on the space's machine, and uses no network; the file tab reads the files you click. Its folder must keep the name `file-icons`: the icon paths are `mods/file-icons/icons/…` (`DIR` in `main.js` and `lookup.js`). MIT, © cybertron288 ([`licenses/file-icons/LICENSE`](licenses/file-icons/LICENSE)); the icons MIT, © Material Extensions (`upstream/file-icons/LICENSE-material-icon-theme.txt`); the panel is based on Herdr's own `files` mod, Apache-2.0 ([`licenses/herdr`](licenses/herdr)). `./sync.sh update` takes that repo's new commits to it.
 
@@ -399,7 +420,7 @@ Its icons also show in Changes (`better-changes`' `file icons` reads them from `
 <details>
 <summary><b><code>better-config</code></b> · mod settings dialog · <a href="https://github.com/munza/herdr-mods/tree/main/better-config">munza/herdr-mods</a> at <code>1abf487</code> (0.2.0), unchanged</summary>
 
-[munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-config) at `1abf487` (0.2.0 in its `mod.json`), unchanged: a dialog (`place: none`, so no block in the layout) that `cmd-alt-,` in `config/keys.json` opens (`mod.open:better-config`). On the left, each installed mod that has settings, in its `mod.json` or described by a `mod.schema.json` beside it (`better-tabs` ships one); on the right, that mod's settings with a switch, choices, − and + or a text box each, checked before saving, a dot on what differs from the default, and **Reset**. **Installed mods** lists every folder in `mods/`, under Yours or Herdr's. A change is written to that mod's `mod.json` alone, and Herdr reloads the mod; `./sync.sh backup` then moves it into `config/mod-settings.json` (Mod settings, above). It also keeps a copy of what I changed in `~/.config/herdr-mods/better-config/<mod>.json`, outside the app folder, and when an `apply` or an update put a default back over one, a box at the top offers to restore it. It runs `/bin/sh` (`ls`) to list `mods/` and `mkdir` for that folder, reads `layout()` and `keys.json`, and reaches no network. Apache-2.0 ([`licenses/herdr-mods/LICENSE`](licenses/herdr-mods/LICENSE), [`licenses/herdr-mods/NOTICE-1abf487`](licenses/herdr-mods/NOTICE-1abf487)); `./sync.sh update` takes that repo's new commits to it. It has no patch here.
+[munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-config) at `1abf487` (0.2.0 in its `mod.json`), unchanged: a dialog (`place: none`, so no block in the layout) that `cmd-alt-,` in `config/keys.json` opens (`mod.open:better-config`). On the left, each installed mod that has settings, in its `mod.json` or described by a `mod.schema.json` beside it (`better-tabs` and `tkhwang-panel-font` ship one); on the right, that mod's settings with a switch, choices, − and + or a text box each, checked before saving, a dot on what differs from the default, and **Reset**. **Installed mods** lists every folder in `mods/`, under Yours or Herdr's. A change is written to that mod's `mod.json` alone, and Herdr reloads the mod; `./sync.sh backup` then moves it into `config/mod-settings.json` (Mod settings, above). It also keeps a copy of what I changed in `~/.config/herdr-mods/better-config/<mod>.json`, outside the app folder, and when an `apply` or an update put a default back over one, a box at the top offers to restore it. It runs `/bin/sh` (`ls`) to list `mods/` and `mkdir` for that folder, reads `layout()` and `keys.json`, and reaches no network. Apache-2.0 ([`licenses/herdr-mods/LICENSE`](licenses/herdr-mods/LICENSE), [`licenses/herdr-mods/NOTICE-1abf487`](licenses/herdr-mods/NOTICE-1abf487)); `./sync.sh update` takes that repo's new commits to it. It has no patch here.
 
 </details>
 

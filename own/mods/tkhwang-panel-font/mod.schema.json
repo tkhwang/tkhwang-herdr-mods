@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Side panel mod.json",
+  "description": "What Herdr reads from tkhwang-panel-font's mod.json, and the settings it takes.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "This file's schema, for editors."
+    },
+    "title": {
+      "type": "string",
+      "description": "The mod's name, as Herdr shows it."
+    },
+    "place": {
+      "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "none"
+      ],
+      "description": "Where Herdr first docks the mod. \"none\": only where a layout or another mod puts it."
+    },
+    "settings": {
+      "type": "object",
+      "description": "Your changes. A setting left out uses its default.",
+      "additionalProperties": false,
+      "properties": {
+        "font": {
+          "title": "Font",
+          "description": "The font of Files, Changes, Git and the Changes diff, by its name on this machine, such as Inconsolata Nerd Font Mono. Empty, or a font this machine doesn't have: the interface font, and the terminals' font for code.",
+          "type": "string",
+          "default": ""
+        },
+        "font_size": {
+          "title": "Text size",
+          "description": "The size of the panels' text. Smaller text, such as counts and branch names, keeps its share of it.",
+          "type": "integer",
+          "minimum": 9,
+          "maximum": 24,
+          "x-unit": "px",
+          "default": 13
+        },
+        "line_height": {
+          "title": "Line height",
+          "description": "A line's height as a share of the text size: the rows of files, folders and commits, and the lines of a diff.",
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 220,
+          "x-step": 5,
+          "x-unit": "%",
+          "default": 160
+        }
+      }
+    }
+  }
+}

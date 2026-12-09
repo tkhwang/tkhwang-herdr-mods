@@ -1,1 +1,7 @@
-{}
+{
+  "tkhwang-panel-font": {
+    "font": "Inconsolata Nerd Font Mono",
+    "font_size": 15,
+    "line_height": 130
+  }
+}
