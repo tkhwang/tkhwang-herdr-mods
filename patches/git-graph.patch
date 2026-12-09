@@ -115,7 +115,7 @@ index b464a19..17f6154 100644
  }
  
 diff --git a/graph.js b/graph.js
-index 423c6ce..eaed048 100644
+index 423c6ce..f2d1309 100644
 --- a/graph.js
 +++ b/graph.js
 @@ -1,6 +1,9 @@
@@ -133,7 +133,7 @@ index 423c6ce..eaed048 100644
  import { available, check, openUpdate, newer } from "./update.js";
  import { depthOf, unsearched, findArgs, parseFound, REPO_STATUS, LATEST_TAG, FETCH, REMOTES, fetchable, parseRepoStatus, parseRemotes, webUrl, syncOf } from "./repos.js";
 +import { panelFolder, folderBar, FOLDER_BAR_H } from "./panel-folder.js"; // panel folder
-+import { panelFont, panelPx, panelLine, panelRow } from "./panel-font.js"; // panel font
++import { panelFont, panelPx, panelLeading, panelLine, panelRow } from "./panel-font.js"; // panel font
  
  function location(folder) {
    if (folder) return { cwd: folder, on: null };
@@ -343,16 +343,22 @@ index 423c6ce..eaed048 100644
          .cursor_pointer().text_color(t.accent).hover((s) => s.bg(t.hover)).on_mouse_down("left", (_e, cx) => cx.stop_propagation())
          .on_click(() => openUpdate()).child(div().size(6).rounded(3).bg(t.accent)).child("Update Graph")))
        .when(ready && this.remoteNames?.length > 0, (e) => e.child(this.iconButton("graph-fetch", "fetch", this.fetching ? "Fetching…" : null, false, (_e, cx) => this.fetch(cx), t)))
-@@ -689,7 +723,7 @@ export class Graph {
+@@ -687,10 +721,12 @@ export class Graph {
+     const repos = this.workspace.repos, grouped = repos.some((r) => r.group);
+     const rows = [];
      let height = 8;
++    // panel font: a folder's heading is as tall as shipped, or as the 9px above its text and one line of it.
++    const headH = Math.max(26, 9 + panelLine(fs(11)));
      repos.forEach((r, i) => {
        if (grouped && r.group !== repos[i - 1]?.group) {
 -        rows.push(div().h(26).flex_none().px(14).pt(9).text_size(11).text_color(t.dim).truncate().child(r.group ? `${r.group}/` : "./"));
-+        rows.push(div().h(26).flex_none().px(14).pt(9).text_size(fs(11)).text_color(t.dim).truncate().child(r.group ? `${r.group}/` : "./"));
-         height += 26;
+-        height += 26;
++        rows.push(div().h(headH).flex_none().px(14).pt(9).text_size(fs(11)).text_color(t.dim).truncate().child(r.group ? `${r.group}/` : "./"));
++        height += headH;
        }
        rows.push(this.repoRow(r, i, grouped, t));
-@@ -705,7 +739,8 @@ export class Graph {
+       height += 34;
+@@ -705,7 +741,8 @@ export class Graph {
    // The dropdown under the header while a repository is open: at most 260px, scrolling.
    picker(t) {
      const { rows, height } = this.repoRows(t);
@@ -362,7 +368,7 @@ index 423c6ce..eaed048 100644
        .bg(t.raised).border_b(1).border_color(t.border).children(rows);
    }
  
-@@ -734,8 +769,8 @@ export class Graph {
+@@ -734,8 +771,8 @@ export class Graph {
        .when(here, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover))
        .on_click((_e, cx) => { if (here) { this.picking = false; cx.notify(); } else this.open(r.path, cx); })
        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); if (st && !st.error) this.repoMenu(r, cx); })
@@ -373,7 +379,7 @@ index 423c6ce..eaed048 100644
          .when(st?.dirty > 0, (e) => e.child(h_flex().mr(2).gap(4).items_center().text_color(t.blocked)
            .child(div().size(6).rounded(3).bg(t.blocked)).child(String(st.dirty))))
          .when(counts && st.ahead > 0, (e) => e.child(div().text_color(t.ansi2).child(`\u2191${st.ahead}`)))
-@@ -744,22 +779,22 @@ export class Graph {
+@@ -744,22 +781,22 @@ export class Graph {
        .child(div().flex_1())
        // The newest tag, just before the branch (Show tags).
        .when(Boolean(tag), (e) => e.child(h_flex().flex_none().max_w(120).gap(4).items_center().text_color(t.dim)
@@ -401,7 +407,7 @@ index 423c6ce..eaed048 100644
          .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setRemotes(cx))
          .child(div().size(13).rounded(3).border_1().border_color(this.remotes ? t.accent : t.input).when(this.remotes, (e) => e.bg(t.accent)).flex().items_center().justify_center()
            .when(this.remotes, (e) => e.child(svg(icon("check")).size(10).text_color(t.accent_foreground))))
-@@ -774,9 +809,9 @@ export class Graph {
+@@ -774,9 +811,9 @@ export class Graph {
        .on_mouse_down("left", (e, cx) => this.startDrag(key, e, cx))
        .child(div().w(1).h_full().when(this.drag?.key === key, (e) => e.bg(t.accent)))
        .hover((s) => s.bg(t.border));
@@ -413,7 +419,7 @@ index 423c6ce..eaed048 100644
    }
  
    list(t, mono) {
-@@ -809,7 +844,7 @@ export class Graph {
+@@ -809,7 +846,7 @@ export class Graph {
      const grip = div().id("graph-details-grip").h(6).w_full().flex_none().border_t(1).border_color(t.border).cursor_row_resize()
        .on_mouse_down("left", (e, cx) => this.startDetailDrag(e, cx))
        .hover((s) => s.bg(t.accent));
@@ -422,7 +428,7 @@ index 423c6ce..eaed048 100644
      const close = div().id("graph-details-close").px(6).py(1).rounded(4).text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
        .on_click((_e, cx) => { this.selected = null; this.details = null; this.diff = null; cx.notify(); }).child("×");
      if (this.diff) {
-@@ -819,10 +854,10 @@ export class Graph {
+@@ -819,10 +856,10 @@ export class Graph {
          .child(top.child(div().id("graph-diff-back").px(6).py(1).rounded(4).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
              .on_click((_e, cx) => { this.diff = null; cx.notify(); }).child("← Files"))
            .child(div().flex_1().min_w(0).truncate().font_family(mono).text_color(t.foreground).child(this.diff.path)).child(close))
@@ -435,7 +441,7 @@ index 423c6ce..eaed048 100644
                  (range) => rows.slice(range.start, range.end).map((r) => this.diffRow(r, t))).size_full())))
              .child(Scrollbar.vertical(this.diffId).viewport_from_layout().absolute().inset_0())));
      }
-@@ -836,7 +871,7 @@ export class Graph {
+@@ -836,7 +873,7 @@ export class Graph {
          .child(close))
        .child(content);
      if (d?.error) return pane(body.child(div().text_color(t.ansi1).child(d.error)));
@@ -444,7 +450,7 @@ index 423c6ce..eaed048 100644
      // The history already has the header: it shows at once, and what git adds lands below it.
      const head = commit.uncommitted ? body : body
        .child(div().font_semibold().child(commit.subject))
-@@ -844,48 +879,50 @@ export class Graph {
+@@ -844,48 +881,50 @@ export class Graph {
        .child(meta("Parents", commit.parents.map((p) => p.slice(0, 8)).join(", ") || "none"))
        .child(meta("Author", `${commit.author} <${commit.email}>`))
        .child(meta("Date", `${stamp(commit.time)} · ${ago(commit.time)}`));
@@ -508,13 +514,16 @@ index 423c6ce..eaed048 100644
    }
  
    render(cx) {
-@@ -902,9 +939,15 @@ export class Graph {
+@@ -902,9 +941,18 @@ export class Graph {
      // New settings: a depth searches again, tags read every row again.
      const setting = `${depthSetting()} ${tagsShown()}`;
      if (setting !== this.seenSetting) { const first = this.seenSetting === undefined; this.seenSetting = setting; if (!first && !this.opened) this.refresh(cx); }
 -    const t = theme(), mono = settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
 +    // panel font: the set font for the whole panel; without one, the interface font, and the
-+    // terminals' for labels, hashes and diffs, as shipped.
++    // terminals' for labels, hashes and diffs, as shipped. The set line height spaces all of its
++    // text, so text that isn't in a row of a fixed height (a commit's message, its details)
++    // follows it too, and a diff line's text is no taller than its row (a hunk heading isn't
++    // centered in its row, so a taller line would sit low in it).
 +    const font = panelFont();
 +    if (this.labels.scale !== fs(1)) this.relabel();
 +    const t = theme(), mono = font ?? settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
@@ -522,11 +531,11 @@ index 423c6ce..eaed048 100644
 +    this.barH = folders ? FOLDER_BAR_H : 0; this.pickerShown = Boolean(this.picking && this.workspace && this.opened); // panel folder
      return v_flex().id("git-graph").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border)
 -      .text_color(t.foreground).text_size(12.5).track_focus(this.handle)
-+      .text_color(t.foreground).text_size(fs(12.5)).when(Boolean(font), (e) => e.font_family(font)).track_focus(this.handle)
++      .text_color(t.foreground).text_size(fs(12.5)).line_height(panelLeading()).when(Boolean(font), (e) => e.font_family(font)).track_focus(this.handle)
        .on_mouse_move((e, cx) => this.moveDrag(e, cx))
        .on_mouse_up("left", (_e, cx) => this.endDrag(cx))
        .on_hover((hovered, cx) => { if (!hovered) this.endDrag(cx); })
-@@ -923,6 +966,7 @@ export class Graph {
+@@ -923,6 +971,7 @@ export class Graph {
          if (wide !== this.wide || graphMax !== this.graphMax || resized) { this.wide = wide; this.graphMax = graphMax; cx.notify(); }
        })
        .child(this.header(t))
