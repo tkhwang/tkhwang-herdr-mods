@@ -154,7 +154,7 @@
         "path": "file-icons/mods/file-icons"
       },
       "license": "file-icons",
-      "shared": ["markdown.js", "panel-font.js"]
+      "shared": ["markdown.js", "panel-folder.js", "panel-font.js"]
     },
     "copy-on-select": {
       "kind": "fetch",
