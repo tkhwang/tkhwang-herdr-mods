@@ -144,7 +144,7 @@ const READ_INFO = [
   'group=',
   'if top=$(g . rev-parse --show-toplevel 2>/dev/null); then',
   '  up=$(cd "$top/.." && pwd)',
-  '  [ -f "$up/../.workbranch.config" ] && group=$up',
+  '  { [ -f "$up/.workbranch.task" ] || [ -f "$up/../.workbranch.config" ]; } && group=$up',
   'elif [ -f .workbranch.task ] || [ -f ../.workbranch.config ]; then',
   '  group=$(pwd)',
   'fi',
@@ -230,10 +230,20 @@ function readInfo(key, cwd, on, moved, info, cx) {
     }
     readAt.set(key, Date.now());
     reading.delete(key);
+    // A repository of a task that no longer reads as one (removed or renamed): drop what is kept
+    // for its task, the task folder's reading too, so a task folder stops showing it and is read
+    // again for the repositories it holds now.
+    if ((!next || next.notGit) && info?.group && trim(info.group) !== trim(cwd)) {
+      const all = shared(INFO) ?? {};
+      const kept = Object.entries(all).filter(([k, v]) => !(k.startsWith(`${on ?? ""}|`) && v?.group && trim(v.group) === trim(info.group)));
+      if (kept.length !== Object.keys(all).length) setShared(INFO, Object.fromEntries(kept));
+      return;
+    }
     if (!next) return;
-    // A task reads the same from any of its repositories: keep it for each of them too, so
-    // picking one (or a task folder showing its first) doesn't read again.
-    const keys = [...new Set([key, ...(next.group ? next.repos.filter((r) => r.path).map((r) => `${on ?? ""}|${r.path}`) : [])])];
+    // A task reads the same from any of its repositories and from its folder: keep it for each of
+    // them, so picking one doesn't read again, and a task folder showing its first repository
+    // follows what each read of that repository finds.
+    const keys = [...new Set([key, ...(next.group ? [next.group, ...next.repos.filter((r) => r.path).map((r) => r.path)].map((p) => `${on ?? ""}|${p}`) : [])])];
     const at = Date.now();
     for (const k of keys) readAt.set(k, at);
     const all = shared(INFO) ?? {};
@@ -370,12 +380,6 @@ export function contextBanner(t, id, cx) {
   if (lit && listed && !rows.includes(lit)) rows = [...rows.slice(0, ROWS - 1), lit];
   // The menu: where the panels are (the task's repositories, else the repository or folder
   // shown), the folders of the tab's other panes, and "Folder…" on this machine.
-  const others = [];
-  terms.forEach((p, i) => {
-    if (others.some((o) => o.cwd === p.cwd)) return;
-    if (info?.group ? within(p.cwd, info.group) : p.cwd === now.cwd || within(p.cwd, lit?.path)) return;
-    others.push({ cwd: p.cwd, n: i + 1, pane: p.pane, branch: p.branch ?? null });
-  });
   // The same in every case: a heading (the project and task, else the folder the repository is
   // in), then the repositories under it.
   const shownPath = lit?.path ?? now.cwd;
@@ -383,6 +387,15 @@ export function contextBanner(t, id, cx) {
     ? { title: `${info.project ?? info.task} · ${info.task}`, repos }
     : { title: tilde(parentOf(shownPath), on),
         repos: [{ name: lit?.name ?? nameOf(now.cwd, on), path: shownPath, branch: lit?.branch ?? pane?.branch ?? null, sha: lit?.sha ?? null }] };
+  // Every pane folder no menu row selects as it is (a repository row selects its own folder
+  // only, so a pane in a folder below one is listed here), but the one shown.
+  const rowPaths = new Set(here.repos.filter((r) => r.path).map((r) => trim(r.path)));
+  const others = [];
+  terms.forEach((p, i) => {
+    if (others.some((o) => o.cwd === p.cwd)) return;
+    if (trim(p.cwd) === trim(now.cwd) || rowPaths.has(trim(p.cwd))) return;
+    others.push({ cwd: p.cwd, n: i + 1, pane: p.pane, branch: p.branch ?? null });
+  });
   const menu = !now.viewer && terms.length > 0;
   const where = `${tab.id}|${key}`;
   if (open.has(id) && (!menu || open.get(id) !== where)) open.delete(id);
@@ -485,7 +498,7 @@ function folderMenu(t, id, { tab, terms, on, width, others, here, lit }) {
       .child(div().w(1).h(panelPx(11)).flex_none().bg(t.border))
       .child(div().flex_1().min_w(0).truncate().font_family(settings().font_family ?? "JetBrains Mono")
         .text_size(panelPx(11)).text_color(t.dim).child(branch ?? ""));
-  const paneOf = (path) => terms.findIndex((p) => within(p.cwd, path));
+  const paneOf = (path) => terms.findIndex((p) => trim(p.cwd) === trim(path));
   const items = [
     heading(here.title),
     ...here.repos.map((r, i) => {
