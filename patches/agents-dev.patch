@@ -1,5 +1,5 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..e566dac 100644
+index 4ec2d54..90e7d0a 100644
 --- a/main.js
 +++ b/main.js
 @@ -3,7 +3,7 @@
@@ -495,7 +495,7 @@ index 4ec2d54..e566dac 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,9 +670,87 @@ export default class Agents extends View {
+@@ -389,9 +670,79 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -504,9 +504,9 @@ index 4ec2d54..e566dac 100644
 +    // draws it and the name in bold. No git state (ahead, behind, PRs): the Spaces list shows
 +    // that, the Agents list who works where.
 +    // MARK and spaceFill (above the rows) are copied from spaces' main.js (keep them in step).
++    // space select: a click on the header selects that space, as its row in the Spaces list
++    // does; it no longer folds the space's agents away, so its agents always show.
 +    const spaceHeader = (g, first, boxed) => {
-+      const open = !this.folded.has(g.id);
-+      const top = g.members.reduce((m, a) => ((RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null);
 +      const space = g.id.slice(3);
 +      // wrapper repos: a task's name and letter as the Spaces list draws them, the project and
 +      // task folder in the tooltip. The task's branch, which says which task, goes on a line
@@ -533,29 +533,21 @@ index 4ec2d54..e566dac 100644
 +        .px(8)
 +        .when(!first && !on, (el) => el.mt(rowPx(6)).border_t(1).border_color(t.border)) // current space: its block draws the line
 +        .when(on, (el) => el.rounded(8)) // current space: its block has the neutral tint
-+        .when(on && open, (el) => el.mb(rowPx(4))) // current space: separate its heading from the inset rows
++        .when(on, (el) => el.mb(rowPx(4))) // current space: separate its heading from the inset rows
 +        .pt(rowPx(first ? 6 : 10)) // sidebar size
 +        .h(rowPx((first ? 30 : 36) + (branch ? 15 : 0))) // wrapper repos, sidebar size
 +        .flex_none()
 +        .gap(6)
 +        .items_center()
 +        .cursor_pointer()
-+        .on_click((_e, cx) => {
-+          open ? this.folded.add(g.id) : this.folded.delete(g.id);
-+          cx.notify();
-+        })
++        .on_click(() => run("space.select", { id: space })) // space select
 +        .child(h_flex().size(16).flex_none().rounded(4).bg(spaceFill(space)).items_center().justify_center()
 +          .text_size(fs(letter.length > 1 ? 8 : 9.5)).font_bold().text_color("#ffffff").child(letter)) // space initials
 +        .child(branch // wrapper repos
 +          ? v_flex().min_w(0).gap(1).child(name).child(h_flex().min_w(0).gap(4).items_center()
 +            .child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none().text_color(branchColor)) // branch color
 +            .child(div().min_w(0).truncate().text_size(fs(11)).text_color(branchColor).child(branch)))
-+          : name)
-+        .when(!open, (el) => el.child(div().flex_none().text_size(fs(11)).text_color(t.dim).child(String(g.members.length))))
-+        .child(div().flex_1())
-+        .when(!open, (el) => el
-+          .when(top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
-+          .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
++          : name);
 +    };
 +    // current space: in "Grouped by space" the current space's header and its agents sit in one
 +    // block with the Spaces list's bar down its left edge, and the current agent's own bar steps
@@ -577,14 +569,14 @@ index 4ec2d54..e566dac 100644
 +          return [v_flex().id(`${on ? "cur" : "run"}-${g.id}`).relative().flex_none().rounded(8)
 +            .bg(tint(t.foreground, "1a")) // current space, running space: a pale neutral block
 +            .when(i > 0, (el) => el.mt(rowPx(6)).border_t(1).border_color(t.border))
-+            .when(!this.folded.has(g.id), (el) => el.pb(rowPx(6))) // breathing room below the last row
++            .pb(rowPx(6)) // breathing room below the last row (space select: a space never folds)
 +            .children(block)
 +            .when(on, (el) => el.child(div().absolute().left(0).top(6).bottom(6).w(3).rounded(2).bg(t.foreground)))]; // current space: the bar
 +        });
  
      return v_flex()
        .size_full()
-@@ -399,44 +758,44 @@ export default class Agents extends View {
+@@ -399,44 +750,44 @@ export default class Agents extends View {
        .bg(t.chrome)
        .border_t(1)
        .border_color(t.border)
