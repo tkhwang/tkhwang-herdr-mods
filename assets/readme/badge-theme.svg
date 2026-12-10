@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="28" viewBox="0 0 264 28" role="img" aria-labelledby="title desc">
+  <title id="title">theme: Catppuccin Mocha · Latte</title>
+  <desc id="desc">Theme: Catppuccin Mocha in dark mode, Latte in light mode.</desc>
+  <defs><clipPath id="shape"><rect width="264" height="28" rx="6"/></clipPath></defs>
+  <g clip-path="url(#shape)">
+    <rect width="264" height="28" fill="#313244"/>
+    <rect x="59" width="205" height="28" fill="#60b9fc"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;, monospace" font-size="13">
+    <text x="10" y="18.5" fill="#cdd6f4">theme</text>
+    <text x="68" y="18.5" font-weight="700" fill="#14151c">Catppuccin Mocha · Latte</text>
+  </g>
+</svg>

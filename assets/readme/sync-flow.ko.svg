@@ -1,0 +1,87 @@
+<svg xml:lang="ko" xmlns="http://www.w3.org/2000/svg" width="1200" height="568" viewBox="0 0 1200 568" role="img" aria-labelledby="title desc">
+  <title id="title">sync.sh 가 mod 를 합치는 방법</title>
+  <desc id="desc">남의 코드 (upstream/&lt;mod&gt;/, upstream/&lt;mod&gt;.extra/) 는 만든 사람이 배포한 그대로, 내 변경 (patches/&lt;mod&gt;.patch, own/shared/&lt;file&gt;, own/mods/&lt;mod&gt;/, config/) 은 따로 둔다. ./sync.sh build 가 둘을 build/mods/&lt;mod&gt;/ 에 합치고, apply 가 herdr-app check 를 거쳐 ~/.config/herdr-app/ 에 설치하며 바꾸는 파일은 모두 .bak 폴더로 옮긴다. backup 은 앱에서 고친 것을 patches/, own/, config/ 로 되가져오고, update 는 GitHub 의 원본 저장소에서 새 release 를 받아 내 patch 와 3-way merge 한다.</desc>
+
+  <defs>
+    <style>
+      .m { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", monospace; }
+      .s { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", Helvetica, Arial, sans-serif; }
+      .b { font-weight: 700; }
+    </style>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 Z" fill="#cdd6f4" fill-opacity="0.7"/>
+    </marker>
+    <marker id="head-mine" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 Z" fill="#60b9fc"/>
+    </marker>
+    <marker id="head-theirs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9 Z" fill="#cba6f7"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="568" rx="24" fill="#11111b"/>
+
+  <!-- Where their code comes from, and how a new release comes in -->
+  <g id="upstream-repos">
+    <rect x="48" y="40" width="392" height="56" rx="10" fill="none" stroke="#cba6f7" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text class="s" x="68" y="75" font-size="18" fill="#cba6f7">GitHub 의 원본 저장소들</text>
+    <path d="M244 96 V134" fill="none" stroke="#cba6f7" stroke-width="2" marker-end="url(#head-theirs)"/>
+    <rect x="262" y="103" width="81" height="26" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="271" y="121.5" font-size="18" fill="#14151c">update</text>
+    <text class="s" x="356" y="122" font-size="18" fill="#a6adc8">새 release 를 내 patch 와 3-way merge</text>
+  </g>
+
+  <!-- In this repo: theirs and mine, kept apart -->
+  <g id="theirs">
+    <rect x="48" y="140" width="392" height="128" rx="12" fill="#cba6f7" fill-opacity="0.06" stroke="#cba6f7" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text class="s b" x="68" y="173" font-size="18" fill="#cba6f7">남의 것</text>
+    <text class="s" x="136" y="173" font-size="18" fill="#7f849c">만든 사람이 배포한 그대로</text>
+    <text class="m" x="68" y="212" font-size="20" fill="#cdd6f4">upstream/&lt;mod&gt;/</text>
+    <text class="m" x="68" y="246" font-size="20" fill="#cdd6f4">upstream/&lt;mod&gt;.extra/</text>
+  </g>
+
+  <g id="mine">
+    <rect x="48" y="292" width="392" height="208" rx="12" fill="#60b9fc" fill-opacity="0.06" stroke="#60b9fc" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text class="s b" x="68" y="325" font-size="18" fill="#60b9fc">내 것</text>
+    <text class="s" x="120" y="325" font-size="18" fill="#7f849c">내 변경, 따로 보관</text>
+    <text class="m" x="68" y="364" font-size="20" fill="#cdd6f4">patches/&lt;mod&gt;.patch</text>
+    <text class="m" x="68" y="398" font-size="20" fill="#cdd6f4">own/shared/&lt;file&gt;</text>
+    <text class="m" x="68" y="432" font-size="20" fill="#cdd6f4">own/mods/&lt;mod&gt;/</text>
+    <text class="m" x="68" y="466" font-size="20" fill="#cdd6f4">config/</text>
+    <text class="s" x="164" y="466" font-size="18" fill="#7f849c">layout, 설정, 키</text>
+  </g>
+
+  <!-- build: theirs and mine meet in build/mods -->
+  <g id="build">
+    <path d="M440 206 C 494 206, 494 296, 536 296" fill="none" stroke="#cdd6f4" stroke-opacity="0.5" stroke-width="2" marker-end="url(#head)"/>
+    <path d="M440 398 C 494 398, 494 328, 536 328" fill="none" stroke="#cdd6f4" stroke-opacity="0.5" stroke-width="2" marker-end="url(#head)"/>
+    <rect x="452" y="299" width="70" height="26" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="461" y="317.5" font-size="18" fill="#14151c">build</text>
+    <rect x="540" y="236" width="260" height="150" rx="12" fill="#1e2336" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
+    <text class="m b" x="560" y="281" font-size="20" fill="#cdd6f4">build/mods/&lt;mod&gt;/</text>
+    <text class="s" x="560" y="319" font-size="18" fill="#a6adc8">upstream + 내 patch,</text>
+    <text class="s" x="560" y="345" font-size="18" fill="#a6adc8">공유 파일, 설정</text>
+  </g>
+
+  <!-- apply: into the app, checked first, with what it replaces kept aside -->
+  <g id="apply">
+    <path d="M800 312 H876" fill="none" stroke="#cdd6f4" stroke-opacity="0.5" stroke-width="2" marker-end="url(#head)"/>
+    <rect x="805" y="272" width="70" height="26" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="814" y="290.5" font-size="18" fill="#14151c">apply</text>
+    <rect x="880" y="196" width="272" height="230" rx="12" fill="#1e2b43" stroke="#a6e3a1" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text class="m b" x="896" y="238" font-size="19" fill="#cdd6f4">~/.config/herdr-app/</text>
+    <text class="m" x="896" y="276" font-size="18" fill="#a6adc8">mods/&lt;mod&gt;/</text>
+    <text class="m" x="896" y="306" font-size="18" fill="#a6adc8">layouts/</text>
+    <text class="m" x="896" y="336" font-size="18" fill="#a6adc8">themes/</text>
+    <text class="s" x="896" y="378" font-size="18" fill="#7f849c">먼저 herdr-app check</text>
+    <text class="s" x="896" y="404" font-size="18" fill="#7f849c">바꾸는 파일은 .bak 으로</text>
+  </g>
+
+  <!-- backup: the app's changes back into mine -->
+  <g id="backup">
+    <path d="M1016 426 V520 H244 V506" fill="none" stroke="#60b9fc" stroke-width="2" marker-end="url(#head-mine)"/>
+    <rect x="560" y="507" width="81" height="26" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="569" y="525.5" font-size="18" fill="#14151c">backup</text>
+    <text class="s" x="656" y="503" font-size="18" fill="#a6adc8">앱에서 고친 것 → patches/, own/, config/</text>
+  </g>
+</svg>
