@@ -332,13 +332,15 @@ export const bannerHeight = (id) => heights.get(id) ?? 0;
 const branchIcon = (color) => svg("mods/workspace-chrome/git-branch.svg").size(panelPx(12)).flex_none().text_color(color);
 const chevron = (t) => svg("mods/files/chevron-down.svg").size(panelPx(14)).flex_none().text_color(t.muted);
 
-// How far a repository is from its upstream, and whether it has uncommitted changes.
+// How far a repository is from its upstream, and how many files have uncommitted changes.
 const status = (t, r) => h_flex().flex_none().gap(6).items_center().text_size(panelPx(NOTE)).text_color(t.muted)
   .when(Boolean(r?.op), (el) => el.child(div().flex_none().px(5).rounded(4).border_1().border_color(t.ansi3 ?? t.accent)
     .text_size(panelPx(10)).font_semibold().text_color(t.foreground).child(r.op)))
   .when(r?.ahead > 0, (el) => el.child(div().child(`↑${r.ahead}`)))
   .when(r?.behind > 0, (el) => el.child(div().child(`↓${r.behind}`)))
-  .when(r?.dirty > 0, (el) => el.child(div().size(7).rounded(4).bg(t.ansi3 ?? t.accent)));
+  .when(r?.dirty > 0, (el) => el.child(h_flex().flex_none().gap(4).items_center().text_color(t.ansi3 ?? t.accent)
+    .child(div().size(7).rounded(4).bg(t.ansi3 ?? t.accent))
+    .child(div().child(String(r.dirty)))));
 
 // Copies a branch on a right press.
 const copyOnRight = (branch) => (_e, cx) => {
