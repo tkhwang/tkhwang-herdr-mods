@@ -139,7 +139,7 @@ const READ_INFO = [
   '  elif [ -f "$gd/CHERRY_PICK_HEAD" ]; then echo "O CHERRY-PICK"',
   '  elif [ -f "$gd/REVERT_HEAD" ]; then echo "O REVERTING"',
   '  elif [ -f "$gd/BISECT_LOG" ]; then echo "O BISECTING"; fi',
-  '  g "$1" status --porcelain=v2 --branch 2>/dev/null',
+  '  g "$1" status --porcelain=v2 --branch --untracked-files=all 2>/dev/null',
   '}',
   'group=',
   'if top=$(g . rev-parse --show-toplevel 2>/dev/null); then',
