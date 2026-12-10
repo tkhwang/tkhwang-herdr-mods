@@ -1,0 +1,282 @@
+<svg xml:lang="ko" xmlns="http://www.w3.org/2000/svg" width="1200" height="784" viewBox="0 0 1200 784" role="img" aria-labelledby="title desc">
+  <title id="title">tkhwang-herdr-mods: 파일로 담아 둔 내 Herdr 창</title>
+  <desc id="desc">config/layouts/tkhwang-herdr.json 이 만드는 Herdr app 창의 도식, Catppuccin Mocha 테마. 블록마다 그 자리를 채우는 mod 의 이름표가 붙어 있다: sidebar 의 better-spaces 와 agents-dev, 탭 바의 better-tabs, 사이드 패널을 함께 쓰는 file-icons, better-changes, git-graph, status bar 위의 tkhwang-update 알약. 가운데 터미널에서 ./sync.sh apply 를 실행한다.</desc>
+
+  <defs>
+    <style>
+      .m { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", monospace; }
+      .s { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", Helvetica, Arial, sans-serif; }
+      .b { font-weight: 700; }
+    </style>
+    <clipPath id="win"><rect x="48" y="212" width="1104" height="540" rx="14"/></clipPath>
+  </defs>
+
+  <rect width="1200" height="784" rx="24" fill="#11111b"/>
+
+  <!-- Title -->
+  <g id="title-block">
+    <text class="m" x="56" y="60" font-size="18" fill="#60b9fc" letter-spacing="2">HERDR APP · ~/.config/herdr-app</text>
+    <text class="m b" x="54" y="118" font-size="54" fill="#cdd6f4">tkhwang-herdr-mods</text>
+    <text class="s" x="56" y="160" font-size="24" fill="#a6adc8">내 Herdr 창을 파일로 담았다: layout 하나, patch 한 mod 들, sync 스크립트 하나.</text>
+  </g>
+
+  <!-- The window is the layout file: its tag sits on the frame like a file tab -->
+  <path d="M804 212 V188 Q804 180 812 180 H1132 Q1140 180 1140 188 V212 Z" fill="#60b9fc"/>
+  <text class="m b" x="816" y="203" font-size="20" fill="#14151c">layouts/tkhwang-herdr.json</text>
+
+  <!-- Window surfaces, in the theme's own colors -->
+  <g clip-path="url(#win)">
+    <rect x="48" y="212" width="1104" height="540" fill="#1e2b43"/>
+    <rect x="48" y="212" width="270" height="540" fill="#1e2336"/>
+    <rect x="318" y="212" width="834" height="42" fill="#1e2336"/>
+    <rect x="318" y="254" width="434" height="470" fill="#181825"/>
+    <rect x="318" y="724" width="834" height="28" fill="#1e2336"/>
+  </g>
+  <g stroke="#ffffff" stroke-opacity="0.14" fill="none">
+    <rect x="48.5" y="212.5" width="1103" height="539" rx="14"/>
+    <line x1="318" y1="212" x2="318" y2="752"/>
+    <line x1="318" y1="254" x2="1152" y2="254"/>
+    <line x1="752" y1="254" x2="752" y2="724"/>
+    <line x1="318" y1="724" x2="1152" y2="724"/>
+  </g>
+  <g id="traffic-lights" fill-opacity="0.9">
+    <circle cx="72" cy="233" r="6.5" fill="#f38ba8"/>
+    <circle cx="94" cy="233" r="6.5" fill="#f9e2af"/>
+    <circle cx="116" cy="233" r="6.5" fill="#a6e3a1"/>
+  </g>
+
+  <!-- Spaces block: better-spaces. Branch, dev ports and one status mark per space:
+       ▶ working (pale blue row), ❚❚ needs you (pale orange row), ■ done. The current space has a bar. -->
+  <g id="spaces">
+    <rect x="58" y="266" width="250" height="206" rx="8" fill="#60b9fc" fill-opacity="0.04" stroke="#60b9fc" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <rect x="58" y="266" width="180" height="30" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="70" y="287" font-size="20" fill="#14151c">better-spaces</text>
+
+    <rect x="66" y="306" width="234" height="58" rx="8" fill="#89b4fa" fill-opacity="0.16"/>
+    <rect x="66" y="306" width="3" height="58" rx="1.5" fill="#cdd6f4"/>
+    <rect x="78" y="314" width="24" height="24" rx="6" fill="#8b7cf6"/>
+    <text class="m b" x="90" y="330.5" font-size="11" fill="#ffffff" text-anchor="middle">TM</text>
+    <text class="m b" x="110" y="331" font-size="15" fill="#cdd6f4">tkhwang-herdr-mods</text>
+    <path d="M285 320 L295 325 L285 330 Z" fill="#89b4fa"/>
+    <text class="m" x="110" y="354" font-size="14" fill="#cba6f7">fe:3011 be:5010</text>
+    <text class="m" x="292" y="354" font-size="14" fill="#a6e3a1" text-anchor="end">main</text>
+
+    <rect x="66" y="372" width="234" height="38" rx="8" fill="#f97316" fill-opacity="0.16"/>
+    <rect x="78" y="379" width="24" height="24" rx="6" fill="#22a99a"/>
+    <text class="m b" x="90" y="395.5" font-size="12" fill="#ffffff" text-anchor="middle">A</text>
+    <text class="m" x="110" y="396" font-size="15" fill="#cdd6f4">api</text>
+    <text class="m" x="274" y="396" font-size="14" fill="#a6e3a1" text-anchor="end">fix/login</text>
+    <g fill="#f97316"><rect x="285" y="386" width="3.5" height="10" rx="1"/><rect x="291" y="386" width="3.5" height="10" rx="1"/></g>
+
+    <rect x="78" y="425" width="24" height="24" rx="6" fill="#e3814f"/>
+    <text class="m b" x="90" y="441.5" font-size="12" fill="#ffffff" text-anchor="middle">W</text>
+    <text class="m" x="110" y="442" font-size="15" fill="#cdd6f4">web</text>
+    <text class="m" x="274" y="442" font-size="14" fill="#a6e3a1" text-anchor="end">main</text>
+    <rect x="285" y="432" width="10" height="10" rx="1.5" fill="#22c55e"/>
+  </g>
+
+  <!-- Agents block: agents-dev. Agents under their space; the current space in one pale block with a
+       bar, the current agent with its own blue bar stepped in under it, a done agent pale green. -->
+  <g id="agents">
+    <rect x="58" y="484" width="250" height="234" rx="8" fill="#60b9fc" fill-opacity="0.04" stroke="#60b9fc" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <rect x="58" y="484" width="144" height="30" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="70" y="505" font-size="20" fill="#14151c">agents-dev</text>
+
+    <rect x="66" y="524" width="234" height="118" rx="8" fill="#cdd6f4" fill-opacity="0.10"/>
+    <rect x="66" y="524" width="3" height="118" rx="1.5" fill="#cdd6f4"/>
+    <rect x="78" y="532" width="22" height="22" rx="5" fill="#8b7cf6"/>
+    <text class="m b" x="89" y="547" font-size="10" fill="#ffffff" text-anchor="middle">TM</text>
+    <text class="m b" x="108" y="548" font-size="15" fill="#cdd6f4">tkhwang-herdr-mods</text>
+    <text class="m" x="108" y="569" font-size="14" fill="#a6e3a1">main</text>
+
+    <rect x="88" y="578" width="208" height="26" rx="6" fill="#60b9fc" fill-opacity="0.22"/>
+    <rect x="88" y="578" width="3" height="26" rx="1.5" fill="#60b9fc"/>
+    <text class="m b" x="100" y="596" font-size="15" fill="#cdd6f4">claude</text>
+    <path d="M281 586 L291 591 L281 596 Z" fill="#89b4fa"/>
+
+    <rect x="88" y="610" width="208" height="26" rx="6" fill="#22c55e" fill-opacity="0.14"/>
+    <text class="m" x="100" y="628" font-size="15" fill="#cdd6f4">codex</text>
+    <rect x="281" y="618" width="10" height="10" rx="1.5" fill="#22c55e"/>
+
+    <rect x="78" y="652" width="22" height="22" rx="5" fill="#22a99a"/>
+    <text class="m b" x="89" y="667.5" font-size="11" fill="#ffffff" text-anchor="middle">A</text>
+    <text class="m b" x="108" y="668" font-size="15" fill="#cdd6f4">api</text>
+    <rect x="88" y="682" width="208" height="26" rx="6" fill="#f97316" fill-opacity="0.16"/>
+    <text class="m" x="100" y="700" font-size="15" fill="#cdd6f4">claude</text>
+    <g fill="#f97316"><rect x="281" y="690" width="3.5" height="10" rx="1"/><rect x="287" y="690" width="3.5" height="10" rx="1"/></g>
+  </g>
+
+  <!-- Tab bar: better-tabs. Tabs on the left; on the right +, the [1] | [1|2] | [1|2/3] window switch
+       ([1] lit: the center shows the main window alone), Files, Changes (lit) and Git, then ⋮. -->
+  <g id="tabs">
+    <rect x="328" y="219" width="140" height="28" rx="7" fill="#313244" stroke="#ffffff" stroke-opacity="0.14"/>
+    <g stroke="#fab387" stroke-width="2" stroke-linecap="round">
+      <line x1="344" y1="226" x2="344" y2="240"/><line x1="337" y1="233" x2="351" y2="233"/>
+      <line x1="339" y1="228" x2="349" y2="238"/><line x1="349" y1="228" x2="339" y2="238"/>
+    </g>
+    <text class="m" x="358" y="239" font-size="16" fill="#cdd6f4">claude</text>
+    <circle cx="431" cy="233" r="5.5" fill="none" stroke="#89b4fa" stroke-width="2" stroke-dasharray="24 11"/>
+    <text class="m" x="452" y="238.5" font-size="15" fill="#a6adc8" text-anchor="middle">×</text>
+
+    <text class="m" x="490" y="239" font-size="16" fill="#a6adc8">zsh</text>
+
+    <rect x="556" y="218" width="152" height="30" rx="6" fill="#60b9fc"/>
+    <text class="m b" x="568" y="239" font-size="20" fill="#14151c">better-tabs</text>
+
+    <text class="m" x="730" y="240" font-size="22" fill="#a6adc8" text-anchor="middle">+</text>
+
+    <g id="view-switch" fill="none" stroke-width="1.3">
+      <rect x="744" y="221" width="106" height="24" rx="6" stroke="#ffffff" stroke-opacity="0.2"/>
+      <rect x="745" y="222" width="33" height="22" rx="5" fill="#60b9fc" fill-opacity="0.22" stroke="none"/>
+      <line x1="778" y1="221" x2="778" y2="245" stroke="#ffffff" stroke-opacity="0.2"/>
+      <line x1="814" y1="221" x2="814" y2="245" stroke="#ffffff" stroke-opacity="0.2"/>
+      <rect x="753" y="227" width="16" height="12" rx="1.5" stroke="#60b9fc"/>
+      <rect x="787" y="227" width="8" height="12" rx="1.5" stroke="#a6adc8"/>
+      <rect x="797" y="227" width="8" height="12" rx="1.5" stroke="#a6adc8"/>
+      <rect x="823" y="227" width="8" height="12" rx="1.5" stroke="#a6adc8"/>
+      <rect x="833" y="227" width="8" height="5" rx="1" stroke="#a6adc8"/>
+      <rect x="833" y="234" width="8" height="5" rx="1" stroke="#a6adc8"/>
+    </g>
+
+    <g fill="none" stroke="#a6adc8" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M867 226 H874 L878 230 V240 H867 Z"/>
+    </g>
+    <text class="m" x="884" y="239" font-size="16" fill="#a6adc8">Files</text>
+
+    <rect x="946" y="219" width="106" height="28" rx="7" fill="#60b9fc" fill-opacity="0.22"/>
+    <g stroke="#cdd6f4" stroke-width="1.6" stroke-linecap="round">
+      <line x1="962" y1="226" x2="962" y2="234"/><line x1="958" y1="230" x2="966" y2="230"/>
+      <line x1="958" y1="239" x2="966" y2="239"/>
+    </g>
+    <text class="m" x="974" y="239" font-size="16" fill="#cdd6f4">Changes</text>
+
+    <g fill="none" stroke="#a6adc8" stroke-width="1.5">
+      <circle cx="1068" cy="228" r="2.5"/><circle cx="1068" cy="239" r="2.5"/><circle cx="1076" cy="231" r="2.5"/>
+      <path d="M1068 230.5 V236.5 M1076 233.5 Q1076 236 1070 237.5"/>
+    </g>
+    <text class="m" x="1084" y="239" font-size="16" fill="#a6adc8">Git</text>
+
+    <g fill="#a6adc8"><circle cx="1136" cy="226" r="1.7"/><circle cx="1136" cy="233" r="1.7"/><circle cx="1136" cy="240" r="1.7"/></g>
+  </g>
+
+  <!-- Center: the main window, a terminal running ./sync.sh apply (the script's own marks) -->
+  <g id="terminal" class="m">
+    <text x="336" y="276" font-size="15" fill="#7f849c">zsh · ~/tkhwang-herdr-mods</text>
+    <line x1="318" y1="286" x2="752" y2="286" stroke="#ffffff" stroke-opacity="0.08"/>
+    <g font-size="18">
+      <text x="336" y="322"><tspan fill="#60b9fc">$</tspan><tspan fill="#cdd6f4"> ./sync.sh apply</tspan></text>
+      <text x="336" y="354"><tspan fill="#89b4fa" class="b">[*]</tspan><tspan fill="#7f849c"> same: mods/better-spaces</tspan></text>
+      <text x="336" y="386"><tspan fill="#89b4fa" class="b">[*]</tspan><tspan fill="#7f849c"> same: mods/agents-dev</tspan></text>
+      <text x="336" y="418"><tspan fill="#89b4fa" class="b">[*]</tspan><tspan fill="#a6adc8"> checking mods/better-changes</tspan></text>
+      <text x="336" y="450"><tspan fill="#a6e3a1" class="b">[+]</tspan><tspan fill="#cdd6f4"> installed mods/better-changes</tspan></text>
+      <text x="336" y="482"><tspan fill="#89b4fa" class="b">[*]</tspan><tspan fill="#7f849c"> same: layouts/tkhwang-herdr.json</tspan></text>
+      <text x="336" y="514"><tspan fill="#89b4fa" class="b">[*]</tspan><tspan fill="#cdd6f4"> restart Herdr if a mod folder</tspan></text>
+      <text x="379" y="546" fill="#cdd6f4">was new, then pick the layout</text>
+      <text x="379" y="578" fill="#cdd6f4">with ⌘⇧L</text>
+      <text x="336" y="610"><tspan fill="#60b9fc">$</tspan></text>
+    </g>
+    <rect x="356" y="595" width="10" height="20" fill="#60b9fc"/>
+  </g>
+
+  <!-- Side panel: Files, Changes and Git are three blocks of one panel; Changes is shown, under the
+       banner that names its folder (panel-folder.js). Its tree sets a folder's files a step in. -->
+  <g id="panel">
+    <rect x="760" y="262" width="384" height="438" rx="8" fill="#60b9fc" fill-opacity="0.03" stroke="#60b9fc" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <g id="panel-tag" class="m b" font-size="16">
+      <rect x="760" y="262" width="110" height="28" rx="6" fill="#1e2b43" stroke="#60b9fc" stroke-width="1.5"/>
+      <text x="767" y="281" fill="#60b9fc">file-icons</text>
+      <rect x="874" y="262" width="148" height="28" rx="6" fill="#60b9fc"/>
+      <text x="881" y="281" fill="#14151c">better-changes</text>
+      <rect x="1026" y="262" width="100" height="28" rx="6" fill="#1e2b43" stroke="#60b9fc" stroke-width="1.5"/>
+      <text x="1033" y="281" fill="#60b9fc">git-graph</text>
+    </g>
+
+    <g id="banner" class="m">
+      <rect x="768" y="300" width="368" height="88" rx="8" fill="#8b7cf6" fill-opacity="0.14"/>
+      <rect x="778" y="309" width="26" height="26" rx="7" fill="#8b7cf6"/>
+      <text class="b" x="791" y="327" font-size="15" fill="#ffffff" text-anchor="middle">C</text>
+      <text class="b" x="814" y="320" font-size="16" fill="#cdd6f4">code</text>
+      <text x="814" y="336" font-size="13" fill="#7f849c">~/code</text>
+      <rect x="774" y="346" width="356" height="34" rx="6" fill="#60b9fc" fill-opacity="0.20"/>
+      <rect x="784" y="357" width="12" height="12" rx="2.5" fill="#94e2d5"/>
+      <text font-size="16" y="369"><tspan x="806" class="b" fill="#cdd6f4">tkhwang-herdr-mods</tspan><tspan x="986" fill="#7f849c">│</tspan><tspan x="1002" fill="#cdd6f4">main</tspan><tspan x="1050" fill="#a6adc8">↑1</tspan></text>
+      <circle cx="1086" cy="363.5" r="4" fill="#f9e2af"/>
+      <text x="1095" y="369" font-size="16" fill="#cdd6f4">3</text>
+    </g>
+
+    <g id="changes" class="m">
+      <text class="b" x="772" y="420" font-size="16" fill="#cdd6f4">Unstaged</text>
+      <text x="862" y="420" font-size="14" fill="#7f849c">3</text>
+      <g fill="none" stroke="#a6adc8" stroke-width="1.4" stroke-linecap="round">
+        <rect x="1088" y="405" width="20" height="20" rx="5" stroke="#ffffff" stroke-opacity="0.2"/>
+        <path d="M1094 412 l-2 2.5 l2 2.5 M1092 414.5 h7.5 a3 3 0 0 1 0 6 h-3"/>
+        <rect x="1114" y="405" width="20" height="20" rx="5" stroke="#ffffff" stroke-opacity="0.2"/>
+        <path d="M1124 410.5 v9 M1119.5 415 h9"/>
+      </g>
+
+      <!-- folder rows: chevron, icon, name; file rows keep the chevron's column blank -->
+      <g font-size="16" fill="#cdd6f4">
+        <path d="M773 444 l4 4 l4 -4" fill="none" stroke="#7f849c" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M789 443 q0 -2 2 -2 h4 l2 2 h6 q2 0 2 2 v6 q0 2 -2 2 h-12 q-2 0 -2 -2 z" fill="#90a4ae"/>
+        <text x="812" y="452">assets/readme</text>
+
+        <rect x="808" y="470" width="13" height="13" rx="3" fill="#ffb13b"/>
+        <text x="830" y="482">hero.svg</text>
+
+        <rect x="808" y="500" width="13" height="13" rx="3" fill="#ffb13b"/>
+        <text x="830" y="512">sync-flow.svg</text>
+
+        <path d="M773 534 l4 4 l4 -4" fill="none" stroke="#7f849c" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M789 533 q0 -2 2 -2 h4 l2 2 h6 q2 0 2 2 v6 q0 2 -2 2 h-12 q-2 0 -2 -2 z" fill="#90a4ae"/>
+        <text x="812" y="542">patches</text>
+
+        <g stroke="#8bc34a" stroke-width="1.6" stroke-linecap="round">
+          <line x1="814.5" y1="561" x2="814.5" y2="567"/><line x1="811.5" y1="564" x2="817.5" y2="564"/>
+          <line x1="811.5" y1="570.5" x2="817.5" y2="570.5"/>
+        </g>
+        <text x="830" y="572">better-changes.patch</text>
+
+        <text class="b" x="789" y="601" font-size="11" fill="#42a5f5">M↓</text>
+        <text x="812" y="602">README.md</text>
+      </g>
+      <g font-size="14">
+        <text x="1066" y="482" fill="#a6e3a1" text-anchor="end">+212</text>
+        <text x="1108" y="482" fill="#f38ba8" text-anchor="end">−180</text>
+        <text x="1124" y="482" fill="#f9e2af" text-anchor="middle">M</text>
+        <text x="1108" y="512" fill="#a6e3a1" text-anchor="end">+96</text>
+        <text x="1124" y="512" fill="#a6e3a1" text-anchor="middle">A</text>
+        <text x="1075" y="572" fill="#a6e3a1" text-anchor="end">+43</text>
+        <text x="1108" y="572" fill="#f38ba8" text-anchor="end">−38</text>
+        <text x="1124" y="572" fill="#f9e2af" text-anchor="middle">M</text>
+        <text x="1075" y="602" fill="#a6e3a1" text-anchor="end">+120</text>
+        <text x="1108" y="602" fill="#f38ba8" text-anchor="end">−95</text>
+        <text x="1124" y="602" fill="#f9e2af" text-anchor="middle">M</text>
+      </g>
+
+      <!-- commit box: message, then Message (AI), Commit and Push, 1 : 2 : 1 -->
+      <rect x="768" y="624" width="368" height="30" rx="6" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.14"/>
+      <text x="780" y="644" font-size="15" fill="#7f849c">Message</text>
+      <rect x="768" y="660" width="89" height="30" rx="6" fill="none" stroke="#ffffff" stroke-opacity="0.2"/>
+      <path d="M785 668 l1.6 4.4 l4.4 1.6 l-4.4 1.6 l-1.6 4.4 l-1.6 -4.4 l-4.4 -1.6 l4.4 -1.6 z" fill="#7f849c"/>
+      <text x="796" y="680" font-size="13" fill="#7f849c">Message</text>
+      <rect x="863" y="660" width="178" height="30" rx="6" fill="none" stroke="#ffffff" stroke-opacity="0.2"/>
+      <text x="952" y="680" font-size="14" fill="#7f849c" text-anchor="middle">Commit</text>
+      <rect x="1047" y="660" width="89" height="30" rx="6" fill="#60b9fc"/>
+      <text class="b" x="1091.5" y="680" font-size="14" fill="#14151c" text-anchor="middle">Push ↑1</text>
+    </g>
+  </g>
+
+  <!-- Update pill: tkhwang-update, floating at the bottom center of the work column over the status bar -->
+  <g id="update" class="m">
+    <rect x="380" y="668" width="184" height="30" rx="6" fill="#60b9fc"/>
+    <text class="b" x="392" y="689" font-size="20" fill="#14151c">tkhwang-update</text>
+    <rect x="380" y="704" width="710" height="40" rx="20" fill="#313244" stroke="#ffffff" stroke-opacity="0.16"/>
+    <circle cx="400" cy="724" r="4.5" fill="#60b9fc"/>
+    <text x="414" y="730" font-size="16"><tspan class="b" fill="#cdd6f4">Update for tkhwang-herdr-mods</tspan><tspan x="706" fill="#a6adc8">3 new commits</tspan></text>
+    <rect x="843" y="713" width="131" height="22" rx="6" fill="none" stroke="#ffffff" stroke-opacity="0.24"/>
+    <text x="908.5" y="729" font-size="15" fill="#cdd6f4" text-anchor="middle">What changed</text>
+    <rect x="982" y="713" width="74" height="22" rx="6" fill="#60b9fc"/>
+    <text class="b" x="1019" y="729" font-size="15" fill="#14151c" text-anchor="middle">Update</text>
+    <text x="1071" y="729.5" font-size="16" fill="#a6adc8" text-anchor="middle">×</text>
+  </g>
+</svg>

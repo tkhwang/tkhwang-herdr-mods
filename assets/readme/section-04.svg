@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32" role="img" aria-labelledby="title desc">
+  <title id="title">04</title>
+  <desc id="desc">Section 04, Commands: a tag with its number and a sync cycle.</desc>
+  <rect x="0" y="2" width="56" height="28" rx="7" fill="#60b9fc"/>
+  <text x="8.5" y="21.5" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;, monospace" font-size="15" font-weight="700" fill="#14151c">04</text>
+  <g fill="none" stroke="#14151c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 13.5 A7 7 0 0 0 34 13 M33 18.5 A7 7 0 0 0 46 19 M34 9.5 V13.2 H37.7 M46 22.5 V18.8 H42.3"/>
+  </g>
+</svg>

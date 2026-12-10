@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32" role="img" aria-labelledby="title desc">
+  <title id="title">05</title>
+  <desc id="desc">Section 05, Before you apply: a tag with its number and a warning sign.</desc>
+  <rect x="0" y="2" width="56" height="28" rx="7" fill="#60b9fc"/>
+  <text x="8.5" y="21.5" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;, monospace" font-size="15" font-weight="700" fill="#14151c">05</text>
+  <g fill="none" stroke="#14151c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 9 L48.5 23 H31.5 Z M40 14 V18"/><circle cx="40" cy="20.6" r="0.9" fill="#14151c" stroke="none"/>
+  </g>
+</svg>

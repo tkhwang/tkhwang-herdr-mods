@@ -1,10 +1,46 @@
+<p align="center"><b>English</b> · <a href="./README.ko.md">한국어</a></p>
+
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="tkhwang-herdr-mods: a schematic of the Herdr app window that config/layouts/tkhwang-herdr.json builds, each block tagged with the mod that fills it (better-spaces, agents-dev, tabs-dev, git-graph, better-changes, files-dev), and a terminal running ./sync.sh apply">
+  <img src="./assets/readme/hero.svg" width="100%" alt="tkhwang-herdr-mods: a schematic of the Herdr app window that config/layouts/tkhwang-herdr.json builds, each block tagged with the mod that fills it (better-spaces and agents-dev in the sidebar, better-tabs as the tab bar, file-icons, better-changes and git-graph sharing the side panel, tkhwang-update's pill over the status bar), and a terminal running ./sync.sh apply">
+</p>
+
+<p align="center">
+  <a href="https://herdr.dev/core/"><img src="./assets/readme/badge-herdr.svg" height="28" alt="Herdr app 0.1.21"></a>
+  <a href="./sources.json"><img src="./assets/readme/badge-mods.svg" height="28" alt="18 mods, 11 patched"></a>
+  <a href="https://github.com/MarcozVD/herdr-layout-catppuccin"><img src="./assets/readme/badge-theme.svg" height="28" alt="Theme: Catppuccin Mocha and Latte"></a>
 </p>
 
 My [Herdr app](https://herdr.dev/core/) window, as files: my layout and config, the Herdr and open-source mods it uses kept exactly as their authors ship them, my changes to each kept apart as one patch per mod, and the few files I wrote myself. `sync.sh` puts them together and installs them. Moved here from [tkhwang-dotfiles](https://github.com/tkhwang/tkhwang-dotfiles).
 
-## Quick start
+## <img src="./assets/readme/section-01.svg" height="28" align="top" alt="01">What it changes
+
+| Where | What you get |
+| --- | --- |
+| **Spaces list**<br>`better-spaces` | branch, PR status and dev server ports per space, nested worktrees, workbranch tasks named after their repo or task folder, and one status mark per space: ▶ working, ❚❚ needs you, ■ done |
+| **Agents list**<br>`agents-dev` | agents grouped under their space, each with its own branch when they differ and its repo in a multi-repo task; the current space and agent each marked with a bar |
+| **Tab bar**<br>`better-tabs` | tabs that wrap onto more lines and drag to reorder, then `+`, the window switch, and **Files**, **Changes** and **Git** buttons that drag too or tuck into a ⋮ menu |
+| **Window switch**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: the shown tab's main window alone, with one window beside it, or with two stacked beside it |
+| **Side panel**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes and Git show one folder, the tab's main window's or one picked in the banner at their top, and the focus no longer moves them; the banner names the project, then `repo │ branch` with its git state |
+| **Side panel, Files**<br>`file-icons` | that folder as a tree with VS Code's Material Icon Theme icons and git letters; a click opens the file in the file tab |
+| **Side panel, Changes**<br>`better-changes` | staged and unstaged changes as a tree, diffs in syntax colors, discard buttons, AI commit messages, a Push button and the Files panel's icons |
+| **Side panel, Git**<br>`git-graph` | a commit graph, or a Manygit list in a folder of repos |
+| **Side panel, font**<br>`tkhwang-panel-font` | Files, Changes and Git in one font, text size and line height, set in Mod settings (**⌘⌥,**) |
+| **Center, file tab**<br>`tkhwang-markdown` | a file clicked in Files (or a Markdown file in Changes) in a tab of its own: **View**, **Diff** since the last commit, or **Edit**, saved as you type |
+| **Update pill**<br>`tkhwang-update` | a pill when `main` here has commits the app doesn't: **What changed** lists them, **Update** installs them |
+| **Mod settings**<br>`better-config` | **⌘⌥,** opens every installed mod's settings in one dialog, drawn like Herdr's own Settings; `./sync.sh backup` keeps them in `config/mod-settings.json` |
+| **Terminal**<br>copy-on-select | copies a selection on mouse release |
+| **Theme**<br>Catppuccin | Mocha in dark mode, Latte in light mode, a `#60b9fc` accent |
+
+Each mod's whole story is under **Mods**, below.
+
+<details>
+<summary>Fallbacks: <code>tabs-dev</code>, <code>spaces-dev</code>, <code>changes-dev</code>, <code>files-dev</code></summary>
+
+`tabs-dev`, `spaces-dev`, `changes-dev` and `files-dev` stay installed as fallbacks: put one back in the layout's tabs, spaces, changes or files block to switch. `files-dev` was the Files panel before `file-icons`; back in the files block, Files shows the folder Changes and Git show, with the banner, as `file-icons` does. `tabs-dev` was the tab bar before `better-tabs`, and what only it opens isn't reachable from `better-tabs`: the **Open with Zed** `+` menu (`herdr-open-with-zed`) and the Markdown icon, which opens the file tab on the Markdown file `files-dev` or Changes is on. Its window switch moved out into `tkhwang-view-mode`; with `tabs-dev` back, take the layout's `view-mode` block out, or both switches fold windows.
+
+</details>
+
+## <img src="./assets/readme/section-02.svg" height="28" align="top" alt="02">Quick start
 
 ```bash
 git clone https://github.com/tkhwang/tkhwang-herdr-mods.git
@@ -14,28 +50,9 @@ cd tkhwang-herdr-mods
 
 After a first `apply`, restart Herdr (it sees new mod folders at start) and pick the `tkhwang-herdr` layout with ⌘⇧L, or run `herdr-app do layout.switch '{"name":"tkhwang-herdr"}'`. Every file `apply` replaces is moved to `~/.config/herdr-app.bak-<time>-<pid>/` first. From then on, a pill at the bottom of the window says when `main` here has moved on, and installs it (`tkhwang-update`, below).
 
-## What it changes
+Read **Before you apply**, below, first: what runs, and what reaches the network.
 
-| Where | What you get |
-| --- | --- |
-| **Spaces list**<br>`better-spaces` | branch and PR status per space, nested worktrees, workbranch tasks named after their repo with its branch (one repo) or their task folder with the project and only what differs (several repos), dev server ports, agent status marks as media buttons (a blue play ▶ on a pale blue row while an agent works, an orange pause ❚❚ that breathes on a pale orange row when one needs you, a green stop ■ when one is done), the current space in a pale neutral tint with a bold name and a bar on the left in the text color |
-| **Agents list**<br>`agents-dev` | agents grouped under their space, nested rows, workbranch tasks named as in the Spaces list, the repo an agent is in for a multi-repo task, each agent's own branch when a space's agents are on different branches, the same status colors; the current space's header and agents in one pale neutral block with a bar in the text color down its left, and the current agent with its own bar in the accent blue stepped in under it (none when it is the space's only agent), its row that blue (pale orange still when it needs you); a done agent's row in a pale green; another space where an agent works in the same neutral block, without the bar; the current agent is the focused one, else (Files, Changes or a file tab focused) the one last focused in the current space, else the one in its shown tab, else its first |
-| **Tab bar**<br>`better-tabs` | tabs that wrap onto more lines and drag to reorder, then at the right `+`, the window switch, and **Files**, **Changes** and **Git** buttons that drag too or tuck into a ⋮ menu; each space's open panel remembered |
-| **Window switch**<br>`tkhwang-view-mode` | a [1] \| [1\|2] \| [1\|2/3] switch between `+` and Files: the shown tab's main window alone, with one window beside it, or with two stacked beside it |
-| **Side panel, Files**<br>`file-icons` | the folder Changes and Git show as a tree with VS Code's Material Icon Theme icons and git letters; a file clicked there opens in the file tab in the center, as a file in Changes opens its diff |
-| **Side panel**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes and Git show one folder, the tab's first pane (its main window), or a repository or folder picked in the banner at their top; the focus no longer moves them. The banner names it large, coarse to fine and the same way everywhere: the project (else the folder holding the repository), then `repo │ branch` for each repository (a click on one shows it in all three); with ahead/behind, how many files have uncommitted changes and a rebase or merge in progress |
-| **Side panel, font**<br>`tkhwang-panel-font` | Files, Changes and Git in one font, text size and line height, set under **Side panel** in Mod settings (**⌘⌥,**); a change shows in all three at once |
-| **Side panel, Changes**<br>`better-changes` | staged/unstaged groups, a tree that joins a folder holding only one folder into one row (`src/main/java`) and sets a folder's files one step in under it, as Files does, diffs with the code in syntax colors, a discard button on unstaged files and the Unstaged header (click twice, the second on a red **Discard?** or **Delete?** within 5 s: back to the staged copy, or an untracked or `git add -N` file deleted; what Git leaves in place is named in a note), a repo picker in workbranch wrappers, AI commit messages, a Push button, the Files panel's Material icons; a Markdown file opens in the file tab instead of the diff tab |
-| **Center, file tab**<br>`tkhwang-markdown` | a file clicked in Files (or a Markdown file in Changes), in a tab of its own with **View** \| **Diff** \| **Edit** in its header: a Markdown file formatted and any other as its source in syntax colors, what changed since the last commit in the same colors, or the file in Herdr's editor, saved as you type and never over a change made meanwhile |
-| **Side panel, Git**<br>`git-graph` | a commit graph, or a Manygit list in a folder of repos |
-| **Terminal**<br>copy-on-select | copies a selection on mouse release |
-| **Update pill**<br>`tkhwang-update` | when `main` here has commits the app doesn't, a pill at the bottom of the window, like Herdr's own: **What changed** lists the pull requests and commits since, **Update** downloads that commit from GitHub and runs its `./sync.sh apply`, then "Updated to …" until closed |
-| **Mod settings**<br>`better-config` | **⌘⌥,** opens a dialog of every installed mod's settings, drawn like Herdr's own Settings, and a list of the installed mods; a value is checked before it's written to that mod's `mod.json`, and `./sync.sh backup` keeps it in `config/mod-settings.json` |
-| **Theme**<br>Catppuccin | Mocha in dark mode, Latte in light mode, a `#60b9fc` accent |
-
-`tabs-dev`, `spaces-dev`, `changes-dev` and `files-dev` stay installed as fallbacks: put one back in the layout's tabs, spaces, changes or files block to switch. `files-dev` was the Files panel before `file-icons`; back in the files block, Files shows the folder Changes and Git show, with the banner, as `file-icons` does. `tabs-dev` was the tab bar before `better-tabs`, and what only it opens isn't reachable from `better-tabs`: the **Open with Zed** `+` menu (`herdr-open-with-zed`) and the Markdown icon, which opens the file tab on the Markdown file `files-dev` or Changes is on. Its window switch moved out into `tkhwang-view-mode`; with `tabs-dev` back, take the layout's `view-mode` block out, or both switches fold windows.
-
-## How this repo is organized
+## <img src="./assets/readme/section-03.svg" height="28" align="top" alt="03">How this repo is organized
 
 Other people's code and mine are kept apart, so it is always clear what I changed, and an upstream release can be taken without redoing my changes by hand.
 
@@ -50,14 +67,9 @@ Other people's code and mine are kept apart, so it is always clear what I change
 | `licenses/<source>/` | theirs | each source's `LICENSE` and `NOTICE`, as shipped at the pinned commit; `NOTICE-<commit>` beside it while mods from one source are pinned at different commits |
 | `sources.json` | | where each mod comes from: repo, path, commit (and tag), license, extra files, shared files |
 
-```
-upstream/<mod>/ ─────────┐
-upstream/<mod>.extra/ ───┤
-patches/<mod>.patch ─────┼─ build ─▶ build/mods/<mod>/ ─ apply ─▶ ~/.config/herdr-app/mods/<mod>/
-own/shared/<file> ───────┤                                                     │
-config/mod-settings.json ┘                                                     │
-patches/, own/, config/ ◀──────────────────── backup ─────────────────────────┘
-```
+<p align="center">
+  <img src="./assets/readme/sync-flow.svg" width="100%" alt="How sync.sh puts the mods together: their code (upstream/&lt;mod&gt;/, upstream/&lt;mod&gt;.extra/) and my changes (patches/&lt;mod&gt;.patch, own/shared/&lt;file&gt;, own/mods/&lt;mod&gt;/, config/) kept apart; build puts them together in build/mods/&lt;mod&gt;/, apply installs that into ~/.config/herdr-app/, backup takes the app's changes back into patches/, own/ and config/, and update takes a new release from their repos, merged three ways with my patch">
+</p>
 
 Each mod in `sources.json` has a `kind`:
 
@@ -68,7 +80,7 @@ Each mod in `sources.json` has a `kind`:
 
 The themes have no license either: `apply` downloads them at the pinned commit and checks each one's sha256.
 
-## Commands
+## <img src="./assets/readme/section-04.svg" height="28" align="top" alt="04">Commands
 
 ```bash
 ./sync.sh status                   # each mod: where it's from, my patch's size, whether the app has this build; what the last apply installed
@@ -84,9 +96,17 @@ The themes have no license either: `apply` downloads them at the pinned commit a
 
 **Day to day.** Change a mod or the layout in the app, which reloads at once, then `./sync.sh backup` and commit. The commit shows my change and nothing else: `backup` rewrites each mod's patch against its upstream and puts the shared files back in `own/shared/`. It stops, changing nothing, if the copies of a shared file in the app differ.
 
-**Mod settings.** A mod's settings are the values in its installed `mod.json` under `settings`: only what I changed, the mod's code has the defaults. `better-config` (⌘⌥,) edits them in the app. They're kept in `config/mod-settings.json`, one entry per mod, and never in `patches/` or `own/`: `backup` takes each mod's `settings` block out into that file and, when the rest of the `mod.json` is what the build had (better-config rewrites the whole file in its own layout), puts back the built text, so the patch holds only code; `build` writes each entry into the mod's built `mod.json` after its patch and shared files. So an upstream release that changes its `mod.json` merges without my values in the way, and a reset in better-config (which drops the key, or the whole block) leaves the entry out at the next `backup`. Fetched mods (copy-on-select) take no settings here.
+<details>
+<summary><b>Mod settings</b>: kept in <code>config/mod-settings.json</code>, never in a patch</summary>
 
-**Taking upstream releases.** `./sync.sh update` takes every upstream in `sources.json` to its newest version, one at a time, and moves only the ones my changes still go onto; the others stay exactly as they were, and it says why. The newest version is, for a Herdr clone, the version of Herdr installed here (`herdr-app --version`; Herdr's newest release when it isn't installed), since that is the app the clone runs in; for a mod pinned at a tag, the newest release tag; for any other, the head of its repo's default branch. A mod whose folder upstream didn't change keeps its pin.
+A mod's settings are the values in its installed `mod.json` under `settings`: only what I changed, the mod's code has the defaults. `better-config` (⌘⌥,) edits them in the app. They're kept in `config/mod-settings.json`, one entry per mod, and never in `patches/` or `own/`: `backup` takes each mod's `settings` block out into that file and, when the rest of the `mod.json` is what the build had (better-config rewrites the whole file in its own layout), puts back the built text, so the patch holds only code; `build` writes each entry into the mod's built `mod.json` after its patch and shared files. So an upstream release that changes its `mod.json` merges without my values in the way, and a reset in better-config (which drops the key, or the whole block) leaves the entry out at the next `backup`. Fetched mods (copy-on-select) take no settings here.
+
+</details>
+
+<details>
+<summary><b>Taking upstream releases</b>: <code>./sync.sh update</code> merges each new release with my patch</summary>
+
+`./sync.sh update` takes every upstream in `sources.json` to its newest version, one at a time, and moves only the ones my changes still go onto; the others stay exactly as they were, and it says why. The newest version is, for a Herdr clone, the version of Herdr installed here (`herdr-app --version`; Herdr's newest release when it isn't installed), since that is the app the clone runs in; for a mod pinned at a tag, the newest release tag; for any other, the head of its repo's default branch. A mod whose folder upstream didn't change keeps its pin.
 
 For each mod it merges three ways, file by file: the old upstream, the old upstream with my patch, and the new upstream. A Herdr clone's two upstreams first get what Herdr's `mod.clone` does to a clone, which my patch carries: its own asset paths and overlay names renamed (`mods/agents/…` to `mods/agents-dev/…`) and `cloned_from` in `mod.json`. So the merge sees only my changes, new code from Herdr names the clone's own files, and `cloned_from` takes the new version. The mod moves when every file merges, my patch against the new upstream builds exactly the merged files, and `herdr-app check` passes the mod with its shared files. Then `upstream/<mod>/` and its extra files, the patch and the pins in `sources.json` are written together. A mod's extra files (`upstream/<mod>.extra/`) follow the head of their own repos in the same merge. A fetched mod or a theme only moves its pin, and a theme its sha256, once its files are there and check out.
 
@@ -101,16 +121,23 @@ It ends with what moved, what stayed and what was already up to date, and exits 
 
 To take one that stayed by hand, `./sync.sh update agents-dev` (or with a ref: `./sync.sh update git-graph v0.4.0`) merges the same way but leaves what needs a hand in `work/agents-dev/`, with conflict markers: fix it there, then `./sync.sh update agents-dev --continue` checks it again and takes it, or `--abort` drops it; `--continue` refuses when the patch or the mod's entry in `sources.json` changed since the merge (a `backup` meanwhile), since taking it would write over that change. Nothing in `upstream/`, `patches/` or `sources.json` changes before that. Upstream repositories are kept in `work/.cache/` as blobless clones (their history, a file's contents downloaded only when read), fetched once a run.
 
-**What apply does.** It copies, never links: the app rewrites the layout file as the window is used. Each changed mod is staged beside the app folder, so the app never loads a partial mod, and checked with `herdr-app check` before any goes in; if one fails, nothing is installed. Every file it replaces is moved to `~/.config/herdr-app.bak-<time>-<pid>/` first. Last, it records what it installed in `~/.config/herdr-app/tkhwang-herdr-mods.json`: the commit, that commit's tree, the branch and whether the checkout had uncommitted changes, which `tkhwang-update` compares with GitHub; a run that stops part way keeps the record of the install before it. Mods that `sources.json` doesn't name are left alone by every command. `sync.sh` needs `jq`, `git`, `rsync`, `curl`, `shasum` and `perl`, all on macOS.
+</details>
 
-## Before you apply
+<details>
+<summary><b>What apply does</b>: copies, checks, keeps what it replaces, records what it installed</summary>
+
+It copies, never links: the app rewrites the layout file as the window is used. Each changed mod is staged beside the app folder, so the app never loads a partial mod, and checked with `herdr-app check` before any goes in; if one fails, nothing is installed. Every file it replaces is moved to `~/.config/herdr-app.bak-<time>-<pid>/` first. Last, it records what it installed in `~/.config/herdr-app/tkhwang-herdr-mods.json`: the commit, that commit's tree, the branch and whether the checkout had uncommitted changes, which `tkhwang-update` compares with GitHub; a run that stops part way keeps the record of the install before it. Mods that `sources.json` doesn't name are left alone by every command. `sync.sh` needs `jq`, `git`, `rsync`, `curl`, `shasum` and `perl`, all on macOS.
+
+</details>
+
+## <img src="./assets/readme/section-05.svg" height="28" align="top" alt="05">Before you apply
 
 - **What runs, and what reaches the network.** `better-spaces` runs `git`, `hc` and `gh` (GitHub with your local `gh` login). The sparkle **Message** button in `better-changes` runs `claude -p`, so the staged diff goes to Anthropic through your Claude Code login, and its Push button runs `git push` with your git credentials. `git-graph` reaches the network only on Fetch, Pull, Push or deleting a remote branch, and asks GitHub's releases API once a day for a newer release. `tkhwang-update` asks GitHub's public API every 3 hours for this repository's newest commit on `main` (and, when that moved, for the commits since the installed one), with no token and nothing about you; its **Update** downloads that commit from GitHub and runs its `sync.sh apply`. `markdown-browser` uses no network. `file-icons` runs `sh` to list folders and `git` to read status, on the space's machine, and uses no network. `tkhwang-markdown` runs `git` only to read (the Diff view, on the file's machine), writes only the file you edit in it, and uses no network. `better-config` runs `sh` to list `mods/` and `mkdir` for `~/.config/herdr-mods/better-config/`, writes only the `mod.json` of a mod whose setting you change and its copy there, and uses no network.
 - **Workbranch wrappers.** In a folder of repos that is not a repo itself, `better-changes` and `changes-dev` show a repo picker and `git-graph` shows a Manygit list (in the side panels, a workbranch task folder shows its repositories in the banner instead, and the first of them below it), and `better-spaces` and `agents-dev` name a workbranch task space (a `.workbranch.task` file beside its repos, or a folder of repos right under a project's `.workbranch.config` other than `_base`) after its repo with the branch under it when it holds one repo, and after its task folder when it holds several, since those repos are the same in every task; there `better-spaces` shows the project under the name and a repo's branch only when it isn't the task's (no PR status for a task folder). A plain folder of repos and a project's own folder keep their names.
 - **Theme picks.** A theme picked in Settings > Look is kept per layout in `layouts/.state/`; pick the Catppuccin themes there again if one was picked before.
 - **Command time limit.** Herdr stops a command after 30 s, so a slow fetch or push in `git-graph` can fail.
 
-## Mods
+## <img src="./assets/readme/section-06.svg" height="28" align="top" alt="06">Mods
 
 Each change is also marked with a comment in the code, so `grep -n "status mark" patches/better-spaces.patch` (or the same in `build/mods/better-spaces/`) finds every line of it.
 
@@ -241,7 +268,7 @@ Its state is the shared `tkhwang-update`. What it checks is `REPO` and `BRANCH` 
 
 "Grouped by space" headers with the space's colored initials (as the Spaces list draws them; marked `space initials`), bold name and separators, without ahead, behind or PRs (the Spaces list shows a space's git state, the Agents list who works where); patch marked `space headers`. Until a sort is picked it groups by space (the shipped default is Priority, which has no space headers); the pick is kept by the app, not in this repo. A click on a space header selects that space, as its row in the Spaces list does, instead of folding its agents away: a space's agents always show (marked `space select`). Priority's section headers still fold, and so does an agent's chevron its sub-terminals.
 
-Each agent row keeps Herdr's status at its right end, drawn as the Spaces list's media buttons (`play.svg`, `pause.svg`, `stop.svg`, the same files as in `better-spaces`): a still blue play ▶ while working, an orange pause ❚❚ that breathes when it needs you (Herdr wrote **Needs you**), a green stop ■ when done, and Herdr's ring when idle, in the Spaces list's colors: needs you orange (`#f97316`), done green (`#22c55e`) (marked `status mark`). Rows take the Spaces list's backgrounds (marked `current highlight`, `status mark`): an agent that needs you pale orange, a working agent's row pale blue; no outline on any row. In Grouped by space the current space's header and its agents sit in one pale neutral block (the text color at 10 %) with a 3 px bar in the text color down its left edge, and the current agent's row has a bold name, a pale tint of the theme's accent blue (`agentTint`; a deeper orange instead when it needs you) and its own bar in that blue (`currentBar`), stepped in under the space's: `|` white, the space; `|` blue, the agent. In Priority, pinned rows and the narrow rail, which have no space header, the agent's bar sits at the row's edge. The current agent is the focused agent, in a pane or a layout's terminal block; with the focus on no agent (Files, Changes, the file tab, a shell), the current space's agent last focused (kept per space in the mod's storage, a closed space's record dropped), else the agent in its shown tab, else its first (marked `current agent`; `current()`).
+Each agent row keeps Herdr's status at its right end, drawn as the Spaces list's media buttons (`play.svg`, `pause.svg`, `stop.svg`, the same files as in `better-spaces`): a still blue play ▶ while working, an orange pause ❚❚ that breathes when it needs you (Herdr wrote **Needs you**), a green stop ■ when done, and Herdr's ring when idle, in the Spaces list's colors: needs you orange (`#f97316`), done green (`#22c55e`) (marked `status mark`). Rows take the Spaces list's backgrounds (marked `current highlight`, `status mark`): an agent that needs you pale orange, a working agent's row pale blue; no outline on any row. In Grouped by space the current space's header and its agents sit in one pale neutral block (the text color at 10 %) with a 3 px bar in the text color down its left edge, and the current agent's row has a bold name, a pale tint of the theme's accent blue (`agentTint`; a deeper orange instead when it needs you) and its own bar in that blue (`currentBar`), stepped in under the space's: `|` white, the space; `|` blue, the agent; none when it is the space's only agent. A done agent's row is a pale green, and another space where an agent works sits in the same neutral block, without the bar. In Priority, pinned rows and the narrow rail, which have no space header, the agent's bar sits at the row's edge. The current agent is the focused agent, in a pane or a layout's terminal block; with the focus on no agent (Files, Changes, the file tab, a shell), the current space's agent last focused (kept per space in the mod's storage, a closed space's record dropped), else the agent in its shown tab, else its first (marked `current agent`; `current()`).
 
 Inside the current space block, agent rows use a 22px left margin and a 6px right margin, so their background and focus bar sit inside the space. The block leaves 4px below its heading and 6px below its last row (both scaled by `row_scale`).
 
@@ -283,7 +310,7 @@ Replaced in the layout by `file-icons` and kept as the fallback: put `files-dev`
 
 Clone of the shipped Files panel (0.1.13). It publishes the file its preview shows as the shared `files-dev.shown`, so `tabs-dev`'s Markdown icon can show it (unused with `better-tabs`), and while the file tab is the shown one it keeps listing the folder the file came from instead of jumping to the space folder (marked `markdown tab`; `markdown.js` is the same file as in `tabs-dev`).
 
-It lists the folder Changes and Git show too, named in the banner above its header, instead of the focused pane's, and in the Changes diff tab it stays on the diff's repository (marked `panel folder`; `panel-folder.js`, below).
+It lists the folder Changes and Git show too, named in the banner above its header, instead of the focused pane's, and in the Changes diff tab it stays on the diff's repository (marked `panel folder`; `panel-folder.js`, above).
 
 </details>
 
@@ -314,11 +341,11 @@ In a workbranch wrapper folder (not a repo, repos right under it such as `backen
 
 **Markers:** `dev ports`, `space colors`, `status mark`, `current highlight`, `wrapper repos`, `sidebar size`
 
-[munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-spaces) at `77d94f7` (branch right-aligned on the space row, worktrees nested, PR status from `gh`), in the spaces block. Patched with the same `dev ports` line (`ports.js` and lines marked `dev ports`), and `updateColors` waits up to 2 s after a start for the shared `space.colors` (marked `space colors`): without that its first tick recolored every space. It runs `git`, `hc` and `gh` (GitHub with your local `gh` login). A space whose first terminal is in a workbranch task folder (not a repo: a `.workbranch.task` file beside the repos it holds, such as `feature-cpq-task-a/backend` and `feature-cpq-task-a/frontend`, or, for a task made before that file, a folder of repos right under the project's `.workbranch.config` other than its `_base`), or in a repo right in one, takes the row's width (nothing beside the name) and one dim line under it. A task of one repo is named after the repo (`tkhwang-herdr-mods`), and the line shows the repo's branch (`feat/update-1105-part2`), ahead and behind: the repo first, then the branch that says which task. A task of several repos is named after the task folder (`feature-cpq-task-a`), since its repos are the same in every task, and the line shows the project (`PROJECT_NAME` in `.workbranch.config`) and only the repos with something to say, by name: a branch other than the task's, ahead and behind. A lone repo's branch is green (marked `branch color`, as in the Agents list), and a branch other than the task's is yellow in both: the task file's `REPO_BRANCH`, else the folder name with `-` read as `/`, which is how workbranch names the folder. Every repo's branch is in that line's tooltip; the project, task and folder in the name's. A space the person named keeps its name, with the repo's name before a lone repo's branch. The tasks are published as the shared `better-spaces.wrappers` for the Agents list (marked `wrapper repos`; `TASK_INFO`, `better-changes`' repo loop behind the task check, at most 6 repos, read every 15 s while the window is active and after a command ends in the space). No PR status for a task folder.
+[munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-spaces) at `77d94f7` (branch right-aligned on the space row, worktrees nested, PR status from `gh`), in the spaces block. Patched with the same `dev ports` line (`ports.js` and lines marked `dev ports`), and `updateColors` waits up to 2 s after a start for the shared `space.colors` (marked `space colors`): without that its first tick recolored every space. It runs `git`, `hc` and `gh` (GitHub with your local `gh` login). A space whose first terminal is in a workbranch task folder (not a repo: a `.workbranch.task` file beside the repos it holds, such as `feature-login-task-a/backend` and `feature-login-task-a/frontend`, or, for a task made before that file, a folder of repos right under the project's `.workbranch.config` other than its `_base`), or in a repo right in one, takes the row's width (nothing beside the name) and one dim line under it. A task of one repo is named after the repo (`tkhwang-herdr-mods`), and the line shows the repo's branch (`feat/update-1105-part2`), ahead and behind: the repo first, then the branch that says which task. A task of several repos is named after the task folder (`feature-login-task-a`), since its repos are the same in every task, and the line shows the project (`PROJECT_NAME` in `.workbranch.config`) and only the repos with something to say, by name: a branch other than the task's, ahead and behind. A lone repo's branch is green (marked `branch color`, as in the Agents list), and a branch other than the task's is yellow in both: the task file's `REPO_BRANCH`, else the folder name with `-` read as `/`, which is how workbranch names the folder. Every repo's branch is in that line's tooltip; the project, task and folder in the name's. A space the person named keeps its name, with the repo's name before a lone repo's branch. The tasks are published as the shared `better-spaces.wrappers` for the Agents list (marked `wrapper repos`; `TASK_INFO`, `better-changes`' repo loop behind the task check, at most 6 repos, read every 15 s while the window is active and after a command ends in the space). No PR status for a task folder.
 
 Also merged in: the navigation of [filipores/herdr-spaces-status](https://github.com/filipores/herdr-spaces-status) at `4881e68` (`navigation.js`; commands `better-spaces.first_done` and `better-spaces.next_working`, no keys bound; marked `status mark`), Apache-2.0 ([`licenses/herdr-spaces-status/LICENSE`](licenses/herdr-spaces-status/LICENSE), [`licenses/herdr-spaces-status/NOTICE`](licenses/herdr-spaces-status/NOTICE)). Its own `spaces-glow` mod isn't installed: it replaces the same Spaces block and would drop the branch, PR and port lines. Each space row ends in one status mark, for the most urgent of its agents as Herdr ranks them (marked `status mark`; `statusMark` in `main.js`): media buttons that read as one set (`play.svg`, `pause.svg` and `stop.svg`, the same files as in `agents-dev`, 12 px): needs you, an orange pause ❚❚ (`#f97316`) that breathes (stopped for you), on a pale orange row: the most urgent state gets the strongest mark, and it wins over working when a space has one agent of each (`rowState`); done, a green stop ■ (`#22c55e`); working, a play ▶ in the theme's working blue, still, and the row a pale working blue (`rowTint`), since a mark at the right end alone was easy to miss; idle, nothing. The slot is there on every row, so the branches line up. In the narrow rail the mark takes the PR badge's place. There is no outline or fill on a row: the current space alone has a background.
 
-A space's avatar shows the first letters of its name's first and last words (`tkhwang-herdr-mods` TM, `feature-cpq-task-a` FA, `workbranch` W; marked `space initials`), as does its header in the Agents list: one letter came out the same for most spaces of one project or owner.
+A space's avatar shows the first letters of its name's first and last words (`tkhwang-herdr-mods` TM, `feature-login-task-a` FA, `workbranch` W; marked `space initials`), as does its header in the Agents list: one letter came out the same for most spaces of one project or owner.
 
 The active space row has a pale tint of the text color (18 %, stronger than a hover's 10 %, and shown in light themes too) a bold name and a 3 px bar on its left edge in the text color (marked `current highlight`; `currentBar`), so where you are reads at a glance whatever the background; when its agent needs you or works, the tint is a deeper orange or working blue instead. Rows are 3 px apart, so two rows with a background read as two, not one block. So the theme's working blue means working alone: before, the current row's cyan was the biggest blue area and drowned the working marks.
 
@@ -329,7 +356,7 @@ The layout's `spaces` block props size the list, in the interface font (marked `
 <details>
 <summary><b><code>better-changes</code></b> · side panel, Changes · <a href="https://github.com/munza/herdr-mods/tree/main/better-changes">munza/herdr-mods</a> at <code>77d94f7</code>, patched</summary>
 
-**Markers:** `wrapper repos`, `commit box`, `ai message`, `push button`, `markdown tab`, `panel folder`, `panel font`, `file icons`, `syntax colors`, `tree indent`
+**Markers:** `wrapper repos`, `commit box`, `ai message`, `push button`, `markdown tab`, `panel folder`, `panel font`, `file icons`, `syntax colors`, `compact folders`, `discard`, `tree indent`
 
 [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-changes) at `77d94f7` (staged/unstaged groups with stage buttons, tree/flat list, inline/side-by-side diff in one reusable tab), in the Changes slot. Patched with the same `wrapper repos` repo picker (it commits staged changes of the picked repo only), and `mod.json` `place` is `none` so it doesn't also dock a second right sidebar. The commit message is a text area (3 to 8 rows) with the buttons under it, Message, Commit and Push filling the row 1 : 2 : 1 (marked `commit box`; `BUTTON_WEIGHTS` at the top of `main.js`). They keep their look while the panel rereads git (every 10 s and on every file change), and a press during that runs as soon as it ends (`whenLoaded`).
 
@@ -343,7 +370,9 @@ The diff tab draws the code in syntax colors, inline and side by side (marked `s
 
 A click on a Markdown file that is still on disk shows it in the file tab (`tkhwang-markdown`, above) on Diff instead of the diff tab, its row lit as a pick; a deleted one keeps the diff tab. `markdown.js` (marked `markdown tab`, the same file as in `tkhwang-markdown`'s other users) opens it, and keeps the panel on the repo it was on while that tab is shown. `changes-dev` stays installed: put it back in the layout's `changes` block to switch.
 
-It reads the folder Files and Git show too, named in the banner above its header, instead of the focused pane's; a workbranch task folder shows its first repository, picked in the banner like the others, so the repo picker comes up only in the diff tab's (marked `panel folder`; `panel-folder.js`, below).
+It reads the folder Files and Git show too, named in the banner above its header, instead of the focused pane's; a workbranch task folder shows its first repository, picked in the banner like the others, so the repo picker comes up only in the diff tab's (marked `panel folder`; `panel-folder.js`, above).
+
+The tree joins a folder holding only one folder into one row (`src/main/java`), so deep trees don't spend a row and an indent per level, its name cut off and whole in the tooltip (marked `compact folders`). A discard button on each unstaged file and on the Unstaged header takes two clicks, the second on a red **Discard?** or **Delete?** within 5 s: back to the staged copy, or an untracked or `git add -N` file deleted; what Git leaves in place is named in a note (marked `discard`).
 
 File and folder rows, and the diff tab's header, show the Material Icon Theme icons of the Files panel, `file-icons`; a folder's icon opens with it (marked `file icons`). The lookup is file-icons' own `lookup.js` and `icons.js` at `eae0b91`, kept as they ship in `upstream/better-changes.extra/` (a mod can't import another mod's files), MIT ([`licenses/file-icons`](licenses/file-icons)); the SVGs are read from the installed `file-icons`, so it has to stay installed.
 
@@ -381,7 +410,7 @@ Patched with six fixes from this repo's review (marked `review fixes`):
 - A dialog stays open while its action runs.
 - The menu's first item can't be started twice.
 
-In the side panel it shows the folder Files and Changes show, named in the banner above its header, instead of the focused terminal's, and its hints for a folder without a repository point at that banner; opened as a pane with a folder it keeps that folder (marked `panel folder`; `panel-folder.js`, below).
+In the side panel it shows the folder Files and Changes show, named in the banner above its header, instead of the focused terminal's, and its hints for a folder without a repository point at that banner; opened as a pane with a folder it keeps that folder (marked `panel folder`; `panel-folder.js`, above).
 
 It is drawn in the side panels' font, text size and line height (marked `panel font`; `fs`, `diffRowH`, `col` and `relabel` in `graph.js`, `labelsOf`'s `scale` in `git.js`, with `panel-font.js`): every text size keeps its share of the set one (the panel was written around 12.5 px), a commit row is a list row at the set line height (24 px as shipped), a diff line a line of the diff's smaller text (20 px as shipped), the set line height spaces the rest of its text too (a commit's message and details, which sit in no row of a fixed height), and the set font, when there is one, also draws the labels, hashes and diffs the terminals' font drew. A Manygit folder heading grows past its shipped 26 px when its line of text asks for more. Labels are made again when the text size changes, since a press is matched to a label by its width, and the Date, Author and Commit columns keep their dragged width as a share of the text size. Its menus, dialogs and settings popup keep their own sizes.
 
@@ -449,7 +478,7 @@ Its icons also show in Changes (`better-changes`' `file icons` reads them from `
 
 </details>
 
-## Licenses
+## <img src="./assets/readme/section-07.svg" height="28" align="top" alt="07">Licenses
 
 | Code | From | License |
 | --- | --- | --- |
