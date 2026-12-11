@@ -1,5 +1,5 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..90e7d0a 100644
+index 4ec2d54..49cfdaf 100644
 --- a/main.js
 +++ b/main.js
 @@ -3,7 +3,7 @@
@@ -37,7 +37,28 @@ index 4ec2d54..90e7d0a 100644
  // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
  const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
  
-@@ -50,7 +69,8 @@ const SORTS = [
+@@ -28,17 +47,9 @@ function toggleSidebar() {
+ 
+ const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+ 
+-function lead(tab, all = panes()) {
+-  const mine = all.filter(p => p.tab === tab.id && p.terminal);
+-  return mine.find(p => p.program?.agent) ?? mine.find(p => p.focused) ?? mine[0];
+-}
+-
+-function title(tab, l) {
+-  const prog = l?.program?.name;
+-  const live = clean(l?.title);
+-  const telling = live && live !== prog && !/^[~/]|^[A-Za-z]:\\/.test(live) && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
+-  return tab.name === prog && telling ? live : tab.name;
+-}
++// agent name: a name as it is compared with what a row already says: no case, and a branch's /
++// as the - its task folder has (feature/x, feature-x).
++const plain = (s) => (s ?? "").toLowerCase().replaceAll("/", "-");
+ const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+ // A sub-agent without a pane isn't in agents(): its raw word, error counting as
+ // blocked. It's never done: it reports to its parent, and the parent's done is the news.
+@@ -50,7 +61,8 @@ const SORTS = [
    { id: "priority", label: "Priority", icon: "clock" },
    { id: "grouped", label: "Grouped by space", icon: "layers" },
  ];
@@ -47,7 +68,7 @@ index 4ec2d54..90e7d0a 100644
  const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
  const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
  
-@@ -68,6 +88,94 @@ function icon(p, size, color) {
+@@ -68,6 +80,99 @@ function icon(p, size, color) {
    return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
  }
  
@@ -56,6 +77,11 @@ index 4ec2d54..90e7d0a 100644
 +// and needs you orange, a deeper orange than the original amber. No outline or fill on the
 +// row: only the current agent has a background.
 +const GLOW = { done: "#22c55e", blocked: "#f97316" };
++
++// agent color: the color an agent's kind goes by, for the tile its row's icon sits on. Claude
++// Code's orange and Codex's blue are their icons' own. An agent not listed (Grok, whose mark is
++// black or white) has the text color: a gray tile, in dark themes and light ones alike.
++const BRAND = { claude: "#d97757", codex: "#7a9dff" };
 +
 +// space initials: a space's avatar shows the first letters of its name's first and last words
 +// (tkhwang-herdr-mods TM, feature-cpq-task-a FA), one letter for a one-word name: a single
@@ -142,7 +168,7 @@ index 4ec2d54..90e7d0a 100644
  export default class Agents extends View {
    init(_props, cx) {
      if (props()?.sortMenu) return;
-@@ -75,7 +183,50 @@ export default class Agents extends View {
+@@ -75,7 +180,50 @@ export default class Agents extends View {
      // Each agent's last state and when it changed (ms), kept across restarts.
      this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
      this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
@@ -193,7 +219,7 @@ index 4ec2d54..90e7d0a 100644
    }
  
    // Stamps agents whose state changed. Done and idle count as one: looking at a
-@@ -110,6 +261,37 @@ export default class Agents extends View {
+@@ -110,6 +258,37 @@ export default class Agents extends View {
      if (kept.length !== this.pins.length) this.setPins(kept);
    }
  
@@ -231,7 +257,7 @@ index 4ec2d54..90e7d0a 100644
    since(a) {
      return this.changed[a.address]?.at ?? 0;
    }
-@@ -170,25 +352,26 @@ export default class Agents extends View {
+@@ -170,25 +349,26 @@ export default class Agents extends View {
      });
    }
  
@@ -263,7 +289,7 @@ index 4ec2d54..90e7d0a 100644
          .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
          .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
        .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-@@ -196,15 +379,23 @@ export default class Agents extends View {
+@@ -196,15 +376,23 @@ export default class Agents extends View {
        .child(this.status(t, { status: st }, compact));
    }
  
@@ -293,7 +319,7 @@ index 4ec2d54..90e7d0a 100644
    }
  
    render(cx) {
-@@ -215,10 +406,19 @@ export default class Agents extends View {
+@@ -215,10 +403,19 @@ export default class Agents extends View {
      let list = agents();
      this.listed = new Map(list.map((a) => [a.address, a.status]));
      const all = terminals();
@@ -314,7 +340,7 @@ index 4ec2d54..90e7d0a 100644
      const byPriority = sort.id === "priority";
      const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
      const rankOf = (a) => urgency.get(a.address);
-@@ -233,7 +433,9 @@ export default class Agents extends View {
+@@ -233,7 +430,9 @@ export default class Agents extends View {
        const subs = collapsed ? [] : this.tree(all, a.address);
        const r = row(a, i, subs);
        if (this.folded.has(a.address)) return [r];
@@ -325,7 +351,7 @@ index 4ec2d54..90e7d0a 100644
      };
  
      // The fold chevron; folded, the count too, colored by the most urgent one.
-@@ -249,7 +451,7 @@ export default class Agents extends View {
+@@ -249,7 +448,7 @@ export default class Agents extends View {
          .flex()
          .items_center()
          .rounded(4)
@@ -334,10 +360,17 @@ index 4ec2d54..90e7d0a 100644
          .text_color(open ? t.dim : (t[top] ?? t.dim))
          .cursor_pointer()
          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-@@ -277,6 +479,62 @@ export default class Agents extends View {
-       if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
-     }
+@@ -262,41 +461,171 @@ export default class Agents extends View {
+         .when(!open, (el) => el.child(String(subs.length)));
+     };
  
+-    // A row reads "space \u00b7 detail": the detail is a tab someone named or the
+-    // agent's own title, never an automatic tab number unless two rows would
+-    // otherwise read the same.
+-    const tabs = spaces().flatMap(s => s.tabs);
+-    const label = (a) => {
+-      const tab = tabs.find(tab => tab.id === a.tab);
+-      return tab ? title(tab, lead(tab)) : a.title || a.program?.name || "";
 +    // A space's avatar color, as the Spaces list stores it (used by space headers).
 +    const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 +    const spaceColors = shared("space.colors") ?? {};
@@ -361,7 +394,10 @@ index 4ec2d54..90e7d0a 100644
 +      if (!wr || wr.repos.length < 2) return null;
 +      const cwd = allPanes.find((p) => p.pane === a.pane)?.cwd ?? "";
 +      return wr.repos.find((r) => cwd === `${wr.root}/${r.name}` || cwd.startsWith(`${wr.root}/${r.name}/`))?.name ?? null;
-+    };
+     };
+-    const detail = new Map(list.map(a => [a.address, /^\d+$/.test(label(a)) ? null : label(a)]));
+-    const seen = {};
+-    for (const a of list) { const k = `${a.space_name}\u0000${detail.get(a.address) ?? ""}`; seen[k] = (seen[k] ?? 0) + 1; }
 +
 +    // agent branch: the branch an agent works on (null: not a repo or task folder, not read
 +    // yet, or a task whose repos differ). A space's header shows the branch of the space (its
@@ -394,10 +430,99 @@ index 4ec2d54..90e7d0a 100644
 +    };
 +    const shownBranch = (b) => (b === "(detached)" ? "detached" : b);
 +
++    // agent name: every agent's row reads the same way: what the agent does, and nothing about
++    // which agent it is (its icon says that). What it does is the name someone gave its pane,
++    // else the name someone gave its tab (when the tab holds this agent alone), else the title
++    // the agent set on its terminal (Claude Code's is its session's subject); each only when it
++    // says more than the row and its header already do (`echoes`). An agent with none of them
++    // goes by its kind (its program's name: Claude Code, Codex, Grok), whatever its tab is
++    // called. A branch is never a name: it shows as the header's or the row's branch (agent
++    // branch). A tab's number shows only as "#2", and only on rows of one space that would read
++    // the same without it. A row with no space header above it (priority, pinned) has its
++    // space for a name; after it, dim, what the agent does, else its kind when the space has
++    // more agents than this one.
++    const tabOf = new Map(allSpaces.flatMap((s) => s.tabs).map((tab) => [tab.id, tab]));
++    const holds = new Map(); // tab -> how many agents it holds
++    const crowd = new Map(); // space -> how many agents it has
+     for (const a of list) {
+-      if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
++      holds.set(a.tab, (holds.get(a.tab) ?? 0) + 1);
++      crowd.set(a.space, (crowd.get(a.space) ?? 0) + 1);
+     }
++    const kindOf = (a) => a.program?.name || a.app || "Agent";
++    // What a row and its header already say: the agent's kind and address, its space and task,
++    // their branches, its repo and its folder. A name that only repeats one of them says
++    // nothing (a tab tk-octo called after its branch; Codex's title, its folder cut short:
++    // "feature-quote-agent-t...").
++    const echoes = (a, text) => {
++      const wr = wrappers[a.space];
++      const cwd = allPanes.find((p) => p.pane === a.pane)?.cwd ?? "";
++      const known = [
++        a.program?.name, a.program?.key, a.app, a.address,
++        a.space_name, spaceName(a.space, a.space_name), wr?.task,
++        branchOf(a), spaceBranch(a.space), ...(wr?.repos ?? []).flatMap((r) => [r.branch, r.expected]),
++        repoOf(a), cwd.split(/[\\/]/).filter(Boolean).at(-1),
++      ].filter(Boolean).map(plain);
++      const said = plain(text);
++      const cut = said.replace(/(\.{3}|\u2026)$/u, "");
++      return known.some((k) => k === said || (cut !== said && cut.length > 2 && k.startsWith(cut)));
++    };
++    // The title an agent set on its terminal, when it says something. A shell's doesn't: a path
++    // or user@host (the path tested with only its status glyph gone: clean() takes a ~ or / too).
++    const says = (a) => {
++      const raw = a.title ?? "";
++      const live = clean(raw);
++      if (!live || live.includes("@") || /^[~/]|^[A-Za-z]:\\/.test(raw.replace(/^[^\p{L}\p{N}~/]+/u, ""))) return "";
++      return echoes(a, live) ? "" : live;
++    };
++    const what = new Map(list.map((a) => {
++      const tab = tabOf.get(a.tab);
++      const given = [a.pane_name, tab?.named && holds.get(a.tab) === 1 ? tab.name : null].find((n) => n && !echoes(a, n));
++      return [a.address, given || says(a)];
++    }));
++    // agent branch, agent name: the branch a row shows: its own in a split space; else its own
++    // when its tab is called after it (the branch the tab's name used to say as the row's name;
++    // called after it as `echoes` hears it, which is what dropped the name: feature-x for
++    // feature/x) and nothing the row has already says it: under a space header, the header's
++    // branch; with no header above (priority, pinned: `headerless`), the row's own space name.
++    const rowBranch = (a, headerless = false) => {
++      const b = branchOf(a);
++      if (!b || split(a.space)) return b;
++      const tab = tabOf.get(a.tab);
++      if (!tab?.named || plain(tab.name) !== plain(b)) return null;
++      const said = headerless ? plain(spaceName(a.space, a.space_name)) === plain(b) : Boolean(spaceBranch(a.space));
++      return said ? null : b;
++    };
++    // Rows of one space that read the same, when they are in different tabs, get their tab's number.
++    // A row can read one way under its space's header and another without one (rowBranch), so
++    // the two are counted apart.
++    const reading = (a, headerless) => [a.space, kindOf(a), what.get(a.address), rowBranch(a, headerless) ?? "", repoOf(a) ?? ""].join("\u0000");
++    const alikeIn = (headerless) => {
++      const tabs = new Map(); // what a row reads -> the tabs of the rows reading so
++      for (const a of list) {
++        const k = reading(a, headerless);
++        if (!tabs.has(k)) tabs.set(k, new Set());
++        tabs.get(k).add(a.tab);
++      }
++      return tabs;
++    };
++    const alikeUnder = alikeIn(false);
++    const alikeBare = alikeIn(true);
++    const numberOf = (a, headerless = false) =>
++      ((headerless ? alikeBare : alikeUnder).get(reading(a, headerless)).size > 1 ? `#${tabOf.get(a.tab)?.index ?? a.tab_index}` : null);
+ 
      const row = (a, i, subs = []) => {
-       const pic = icon(a.program, 16, t.foreground);
-       const more = detail.get(a.address);
-@@ -285,18 +543,22 @@ export default class Agents extends View {
+-      const pic = icon(a.program, 16, t.foreground);
+-      const more = detail.get(a.address);
++      // agent color: the icon sits on a tile in its agent's color, so a glance down the list
++      // tells one kind of agent from another. Only the tile has that color: the row's
++      // background and the mark at its right end are its status's (orange there is "needs
++      // you", blue "working").
++      const tile = Math.min(22, rowPx(30) - 4);
++      const brand = BRAND[a.program?.key] ?? t.foreground;
++      const pic = icon(a.program, tile - 6, t.foreground);
+       // An agent on another machine (`vps/t7`) says which.
+       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
        if (collapsed) {
          return h_flex()
            .id(`ag-${a.address}`)
@@ -422,20 +547,24 @@ index 4ec2d54..90e7d0a 100644
        const isPinned = this.pins.includes(a.address);
        const pin = div()
          .id(`pin-${a.address}`)
-@@ -318,16 +580,29 @@ export default class Agents extends View {
+@@ -318,16 +647,33 @@ export default class Agents extends View {
        // Under a space header the space goes without saying; an automatic tab number says nothing.
        // Without a space header above (priority, pinned) the row names its space.
        const full = byPriority || isPinned;
 -      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
 +      const inset = !full && boxed(a.space); // current space, running space: inset the whole row, including its background
-+      const name = full ? spaceName(a.space, a.space_name) || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a)); // wrapper repos
++      // agent name: "<what, else kind> #2" under a space header, "<space> · <what, else kind> #2" without.
++      const kind = kindOf(a);
++      const does = what.get(a.address);
++      const num = numberOf(a, full);
++      const spaceLabel = full ? spaceName(a.space, a.space_name) : ""; // wrapper repos
++      const name = spaceLabel || does || kind;
++      const tail = spaceLabel ? [does || (crowd.get(a.space) > 1 ? kind : ""), num].filter(Boolean).join(" ") : "";
 +      const repo = repoOf(a); // wrapper repos
-+      // agent branch: in a split space the row says its branch, after the name in the header's
-+      // branch green, both cut short as the row narrows; a tab named after its branch (as tk-octo
-+      // names it) gets the branch mark in front of the name instead of the name twice.
-+      const ownBranch = split(a.space) ? branchOf(a) : null;
++      // agent branch: the row says its branch (rowBranch) after its name, in the header's branch
++      // green, both cut short as the row narrows.
++      const ownBranch = rowBranch(a, full);
 +      const branchText = ownBranch ? shownBranch(ownBranch) : null;
-+      const branchIsName = branchText === name;
 +      const branchMark = () => svg("mods/workspace-chrome/git-branch.svg").size(10).flex_none().text_color(t.ansi2 ?? t.dim);
        return h_flex()
          .id(`ag-${a.address}`)
@@ -456,18 +585,28 @@ index 4ec2d54..90e7d0a 100644
          .cursor_pointer()
          .hover((s) => s.bg(t.hover))
          .on_hover((on, cx) => {
-@@ -343,12 +618,18 @@ export default class Agents extends View {
+@@ -337,18 +683,28 @@ export default class Agents extends View {
+         })
+         .on_click(() => run("pane.focus", { pane: a.pane }))
+         .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
++          .size(tile).flex_none().rounded(6).flex().items_center().justify_center() // agent color
++          .bg(tint(brand, "26")).border(1).border_color(tint(brand, "99"))
+           .when(subs.length > 0, el => el.on_click((_e, cx) => {
+             cx.stop_propagation();
+             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
              cx.notify();
            })).child(pic)))
          .child(h_flex().flex_1().min_w(0).gap(5).items_center()
 -          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
 -          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
 -        .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-+          .when(branchIsName, (el) => el.child(branchMark())) // agent branch
-+          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground)
++          .when(Boolean(does), (el) => el.tooltip(does)) // agent name: all of what a narrow row cuts short
++          .child(div().min_w(0).truncate().text_color(idle ? t.muted : t.foreground)
++            .when(Boolean(spaceLabel), (el) => el.max_w(tail ? 120 : 200)) // agent name: a space's name leaves room for what follows it; what an agent does has the row
 +            .when(isCur(a), (el) => el.font_semibold()).child(name)) // current highlight
-+          .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`)))
-+          .when(Boolean(branchText) && !branchIsName, (el) => el.child(h_flex().flex_shrink(1).min_w(0).max_w(140).gap(3).items_center() // agent branch
++          .when(!spaceLabel && Boolean(num), (el) => el.child(div().flex_none().text_color(t.dim).child(num))) // agent name
++          .when(Boolean(tail), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${tail}`)))
++          .when(Boolean(branchText), (el) => el.child(h_flex().flex_shrink(1).min_w(0).max_w(tail ? 90 : 140).gap(3).items_center() // agent branch
 +            .child(branchMark())
 +            .child(div().min_w(0).truncate().text_size(fs(10.5)).text_color(t.ansi2 ?? t.dim).child(branchText)))))
 +        .when(Boolean(repo), el => el.child(div().flex_none().text_size(fs(10.5)).text_color(t.dim).tooltip(`In ${repo}/`).child(repo))) // wrapper repos
@@ -479,7 +618,7 @@ index 4ec2d54..90e7d0a 100644
          .child(this.status(t, a, byPriority && !isPinned));
      };
  
-@@ -369,12 +650,12 @@ export default class Agents extends View {
+@@ -369,12 +725,12 @@ export default class Agents extends View {
        return h_flex()
          .id(g.id)
          .px(8)
@@ -495,7 +634,7 @@ index 4ec2d54..90e7d0a 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,9 +670,79 @@ export default class Agents extends View {
+@@ -389,9 +745,79 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -576,7 +715,7 @@ index 4ec2d54..90e7d0a 100644
  
      return v_flex()
        .size_full()
-@@ -399,44 +750,44 @@ export default class Agents extends View {
+@@ -399,44 +825,44 @@ export default class Agents extends View {
        .bg(t.chrome)
        .border_t(1)
        .border_color(t.border)

@@ -17,7 +17,7 @@
 | 자리 | 생기는 것 |
 | --- | --- |
 | **Spaces 목록**<br>`better-spaces` | space 마다 branch, PR 상태, dev server 포트, 중첩된 worktree, 저장소나 task 폴더 이름을 딴 workbranch task, 그리고 space 마다 상태 표시 하나: ▶ 일하는 중, ❚❚ 나를 기다림, ■ 끝남 |
-| **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들. branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
+| **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들. 행마다 agent 색 칸의 아이콘과 agent 가 하는 일 (없으면 그 종류), branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
 | **탭 바**<br>`better-tabs` | 여러 줄로 넘어가고 끌어서 순서를 바꾸는 탭, 그 뒤로 `+`, 창 전환, 그리고 함께 끌 수 있고 ⋮ 메뉴에 넣어 둘 수 있는 **Files**, **Changes**, **Git** 버튼 |
 | **창 전환**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: 보이는 탭의 main 창 하나만, 옆에 창 하나와 함께, 또는 옆에 위아래로 쌓은 창 둘과 함께 |
 | **사이드 패널**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes, Git 이 한 폴더를 보인다: 탭의 main 창의 폴더나 위쪽 배너에서 고른 폴더이고, focus 가 바뀌어도 따라가지 않는다; 배너에는 프로젝트, 그 아래 `repo │ branch` 와 git 상태 |
@@ -264,7 +264,7 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 <details>
 <summary><b><code>agents-dev</code></b> · Agents 목록 · Herdr 의 <code>agents</code> 0.1.11 복제본</summary>
 
-**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`
+**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`
 
 "Grouped by space" 머리줄에 space 의 색 이니셜 (Spaces 목록이 그리는 것처럼; `space initials` 표시), 굵은 이름, 구분선을 두고, ahead, behind, PR 은 두지 않는다 (space 의 git 상태는 Spaces 목록이, 누가 어디서 일하는지는 Agents 목록이 보인다); patch 는 `space headers` 표시. 정렬을 고르기 전에는 space 로 묶는다 (기본값은 space 머리줄이 없는 Priority); 고른 것은 이 저장소가 아니라 앱이 기억한다. space 머리줄을 누르면 agent 들을 접는 대신 Spaces 목록의 행처럼 그 space 를 고른다: space 의 agent 들은 늘 보인다 (`space select` 표시). Priority 의 section 머리줄은 여전히 접히고, agent 의 chevron 도 그 sub-terminal 을 접는다.
 
@@ -276,7 +276,11 @@ space 머리줄 아래에서 agent 행과 그 sub-terminal 행은 22px 들어간
 
 workbranch task space 의 머리줄은 Spaces 목록처럼 이름과 이니셜을 붙인다: 저장소 하나짜리 task 는 그 저장소 이름, 여럿인 task 는 task 폴더 이름. 이름 아래 줄에는 task 의 branch 가 있다 (어느 task 인지 말해 준다): 저장소가 하나면 그것의, 여럿이면 모두 같을 때 그 branch (서로 다르면 없음). Spaces 목록처럼 초록이고, task 의 branch 를 벗어난 저장소가 있으면 노랑이다 (`branch color` 표시); 여러 저장소 task 에서는 agent 의 행이 그 폴더가 든 저장소 이름을 보인다 (`backend`; task 자신의 폴더면 없음). `better-spaces` 의 shared `better-spaces.wrappers` 에서 읽는다 (`wrapper repos` 표시).
 
-space 머리줄의 branch 는 그 space 의 (첫 터미널의) branch 라서, 다른 branch 의 agent 들을 담은 space (tk-octo 의 `/start-task` 는 한 space 에 branch 마다 탭을 연다) 는 모두 그 branch 에서 일하는 것처럼 읽혔다. 그래서 agent 마다 branch 도 읽는다: 저장소 안이면 그 pane 의 branch; pane 에 branch 가 없으면 space 의 machine 에서 그 폴더에 `sh` 스크립트 `TASK_BRANCHES` 를 실행해 읽는다 (아직 읽지 않은 폴더는 바로, 그 뒤로는 30초마다): workbranch task 폴더에서는 저장소들이 모두 한 branch 일 때 그 branch, 저장소 (Herdr 가 branch 를 주지 않는 detached HEAD) 에서는 그 저장소의 것, 없으면 `detached`. branch 를 아는 agent 가 머리줄의 branch 에 있지 않거나 space 의 agent 들이 서로 다른 branch 에 있으면, 머리줄은 branch 를 보이지 않고 agent 행마다 이름 뒤에 branch 표시와 함께 머리줄의 초록으로 자기 branch 를 보인다; 이름이 곧 branch 인 행 (branch 이름을 딴 탭) 은 이름 앞에 표시만 둔다. agent 들이 모두 space 의 branch 에 있으면 전과 같다 (`agent branch` 표시).
+space 머리줄의 branch 는 그 space 의 (첫 터미널의) branch 라서, 다른 branch 의 agent 들을 담은 space (tk-octo 의 `/start-task` 는 한 space 에 branch 마다 탭을 연다) 는 모두 그 branch 에서 일하는 것처럼 읽혔다. 그래서 agent 마다 branch 도 읽는다: 저장소 안이면 그 pane 의 branch; pane 에 branch 가 없으면 space 의 machine 에서 그 폴더에 `sh` 스크립트 `TASK_BRANCHES` 를 실행해 읽는다 (아직 읽지 않은 폴더는 바로, 그 뒤로는 30초마다): workbranch task 폴더에서는 저장소들이 모두 한 branch 일 때 그 branch, 저장소 (Herdr 가 branch 를 주지 않는 detached HEAD) 에서는 그 저장소의 것, 없으면 `detached`. branch 를 아는 agent 가 머리줄의 branch 에 있지 않거나 space 의 agent 들이 서로 다른 branch 에 있으면, 머리줄은 branch 를 보이지 않고 agent 행마다 이름 뒤에 branch 표시와 함께 머리줄의 초록으로 자기 branch 를 보인다; agent 의 branch 이름을 딴 탭 (`feature/x` 에는 `feature-x` 도 같은 이름으로 친다) 의 행도, 행 위나 행 안에서 그 branch 를 말하는 것이 없으면 그렇게 자기 branch 를 보인다: 머리줄에 branch 가 없는 space 에서, 그리고 머리줄이 없는 행 (Priority, 고정한 행) 에서는 space 이름까지 그 branch 를 딴 것이 아닐 때 (branch 는 이제 행의 이름이 아니다: `agent name`). agent 들이 모두 space 의 branch 에 있으면 전과 같다 (`agent branch` 표시).
+
+agent 행은 모두 같은 방식으로 읽힌다 (`agent name` 표시): agent 가 하는 일만 보이고, 어느 agent 인지는 아이콘이 말한다. Herdr 의 행은 탭 이름을 따라서, 어떤 행은 branch 로 (tk-octo 가 branch 이름을 붙인 탭), 어떤 행은 agent 종류로 (숫자 탭에 혼자 있는 agent), 또 어떤 행은 `2`, `3` 으로 (숫자 탭의 여러 agent) 읽혔다. 하는 일은 누군가 pane 에 붙인 이름, 없으면 누군가 탭에 붙인 이름 (탭에 그 agent 하나만 있을 때), 없으면 agent 가 터미널에 올린 제목이다 (Claude Code 는 세션의 주제); 어느 것이든 행과 머리줄이 이미 말한 것보다 더 말할 때만이다 (`echoes`: agent 의 종류, 그 space 나 task, 그 branch, 저장소, 폴더가 아닐 때. Codex 의 제목은 폴더뿐이다; shell 의 경로나 `user@host` 도 아니다). 그중 어느 것도 없는 agent 는 그 종류, 곧 program 의 이름으로 부른다 (Claude Code, Codex, Grok). 행이 자른 제목은 마우스를 올리면 전체가 보인다. 탭 번호는 이름 뒤의 `#2` 로만, 그것 없이는 같게 읽힐 한 space 의 행들에만 보인다 (제목 없는 Claude Code 둘이 서로 다른 탭에 있을 때). 위에 space 머리줄이 없는 행 (Priority, 고정한 행) 은 이름 자리에 space 를 두고, 그 뒤에 흐리게 agent 가 하는 일을, 없으면 그 space 에 agent 가 더 있을 때 그 종류를 둔다.
+
+행의 아이콘은 그 agent 의 색 칸 위에 놓인다 (`agent color` 표시; `main.js` 위쪽의 `BRAND`): Claude Code 의 주황과 Codex 의 파랑은 아이콘 자체의 색이고, 표에 없는 agent (마크가 검정이나 흰색인 Grok) 는 글자색, 곧 회색 칸이다. 색은 칸에만 있다 (옅은 바탕과 테두리): 행의 배경과 오른쪽 끝의 표시는 여전히 상태의 것이고, 거기서 주황은 나를 기다림, 파랑은 일하는 중이다. Herdr 의 program 표는 모든 agent 에 같은 어두운 칸을 주므로 색은 여기에 둔다; 터미널의 테두리로는 보일 수 없다. layout 이 모든 pane 을 같은 테두리로 그리기 때문이다.
 
 layout 의 `agents` block props 가 Spaces 목록과 같은 방식으로 목록의 크기를 정하고, 글꼴은 인터페이스 글꼴이다 (`sidebar size` 표시; `main.js` 맨 위의 `fs` 와 `rowPx`): `font_size` 는 기본 목록을 그리는 13 px 자리에 들어가고 모든 글자 크기가 그에 따라 바뀐다 (여기는 12), `row_scale` 은 모든 행과 머리줄의 높이에 곱한다 (여기는 0.85). 둘이 없으면 인터페이스 글자 크기를 따르지 않는 기본 크기를 지킨다. 자기 props 를 가진 overlay 인 정렬 메뉴도 기본 크기를 지킨다.
 
