@@ -1,5 +1,5 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..800f9aa 100644
+index 4ec2d54..49cfdaf 100644
 --- a/main.js
 +++ b/main.js
 @@ -3,7 +3,7 @@
@@ -360,7 +360,7 @@ index 4ec2d54..800f9aa 100644
          .text_color(open ? t.dim : (t[top] ?? t.dim))
          .cursor_pointer()
          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-@@ -262,41 +461,159 @@ export default class Agents extends View {
+@@ -262,41 +461,171 @@ export default class Agents extends View {
          .when(!open, (el) => el.child(String(subs.length)));
      };
  
@@ -394,7 +394,10 @@ index 4ec2d54..800f9aa 100644
 +      if (!wr || wr.repos.length < 2) return null;
 +      const cwd = allPanes.find((p) => p.pane === a.pane)?.cwd ?? "";
 +      return wr.repos.find((r) => cwd === `${wr.root}/${r.name}` || cwd.startsWith(`${wr.root}/${r.name}/`))?.name ?? null;
-+    };
+     };
+-    const detail = new Map(list.map(a => [a.address, /^\d+$/.test(label(a)) ? null : label(a)]));
+-    const seen = {};
+-    for (const a of list) { const k = `${a.space_name}\u0000${detail.get(a.address) ?? ""}`; seen[k] = (seen[k] ?? 0) + 1; }
 +
 +    // agent branch: the branch an agent works on (null: not a repo or task folder, not read
 +    // yet, or a task whose repos differ). A space's header shows the branch of the space (its
@@ -441,10 +444,11 @@ index 4ec2d54..800f9aa 100644
 +    const tabOf = new Map(allSpaces.flatMap((s) => s.tabs).map((tab) => [tab.id, tab]));
 +    const holds = new Map(); // tab -> how many agents it holds
 +    const crowd = new Map(); // space -> how many agents it has
-+    for (const a of list) {
+     for (const a of list) {
+-      if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
 +      holds.set(a.tab, (holds.get(a.tab) ?? 0) + 1);
 +      crowd.set(a.space, (crowd.get(a.space) ?? 0) + 1);
-+    }
+     }
 +    const kindOf = (a) => a.program?.name || a.app || "Agent";
 +    // What a row and its header already say: the agent's kind and address, its space and task,
 +    // their branches, its repo and its folder. A name that only repeats one of them says
@@ -470,34 +474,42 @@ index 4ec2d54..800f9aa 100644
 +      const live = clean(raw);
 +      if (!live || live.includes("@") || /^[~/]|^[A-Za-z]:\\/.test(raw.replace(/^[^\p{L}\p{N}~/]+/u, ""))) return "";
 +      return echoes(a, live) ? "" : live;
-     };
--    const detail = new Map(list.map(a => [a.address, /^\d+$/.test(label(a)) ? null : label(a)]));
--    const seen = {};
--    for (const a of list) { const k = `${a.space_name}\u0000${detail.get(a.address) ?? ""}`; seen[k] = (seen[k] ?? 0) + 1; }
++    };
 +    const what = new Map(list.map((a) => {
 +      const tab = tabOf.get(a.tab);
 +      const given = [a.pane_name, tab?.named && holds.get(a.tab) === 1 ? tab.name : null].find((n) => n && !echoes(a, n));
 +      return [a.address, given || says(a)];
 +    }));
-+    // agent branch, agent name: the branch a row shows: its own in a split space; in a space whose
-+    // header shows none, its own when its tab is called after it (the branch the tab's name
-+    // used to say as the row's name).
-+    const rowBranch = (a) => {
++    // agent branch, agent name: the branch a row shows: its own in a split space; else its own
++    // when its tab is called after it (the branch the tab's name used to say as the row's name;
++    // called after it as `echoes` hears it, which is what dropped the name: feature-x for
++    // feature/x) and nothing the row has already says it: under a space header, the header's
++    // branch; with no header above (priority, pinned: `headerless`), the row's own space name.
++    const rowBranch = (a, headerless = false) => {
 +      const b = branchOf(a);
 +      if (!b || split(a.space)) return b;
 +      const tab = tabOf.get(a.tab);
-+      return !spaceBranch(a.space) && tab?.named && tab.name === b ? b : null;
++      if (!tab?.named || plain(tab.name) !== plain(b)) return null;
++      const said = headerless ? plain(spaceName(a.space, a.space_name)) === plain(b) : Boolean(spaceBranch(a.space));
++      return said ? null : b;
 +    };
 +    // Rows of one space that read the same, when they are in different tabs, get their tab's number.
-+    const reading = (a) => [a.space, kindOf(a), what.get(a.address), rowBranch(a) ?? "", repoOf(a) ?? ""].join("\u0000");
-+    const alike = new Map(); // what a row reads -> the tabs of the rows reading so
-     for (const a of list) {
--      if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
-+      const k = reading(a);
-+      if (!alike.has(k)) alike.set(k, new Set());
-+      alike.get(k).add(a.tab);
-     }
-+    const numberOf = (a) => (alike.get(reading(a)).size > 1 ? `#${tabOf.get(a.tab)?.index ?? a.tab_index}` : null);
++    // A row can read one way under its space's header and another without one (rowBranch), so
++    // the two are counted apart.
++    const reading = (a, headerless) => [a.space, kindOf(a), what.get(a.address), rowBranch(a, headerless) ?? "", repoOf(a) ?? ""].join("\u0000");
++    const alikeIn = (headerless) => {
++      const tabs = new Map(); // what a row reads -> the tabs of the rows reading so
++      for (const a of list) {
++        const k = reading(a, headerless);
++        if (!tabs.has(k)) tabs.set(k, new Set());
++        tabs.get(k).add(a.tab);
++      }
++      return tabs;
++    };
++    const alikeUnder = alikeIn(false);
++    const alikeBare = alikeIn(true);
++    const numberOf = (a, headerless = false) =>
++      ((headerless ? alikeBare : alikeUnder).get(reading(a, headerless)).size > 1 ? `#${tabOf.get(a.tab)?.index ?? a.tab_index}` : null);
  
      const row = (a, i, subs = []) => {
 -      const pic = icon(a.program, 16, t.foreground);
@@ -535,7 +547,7 @@ index 4ec2d54..800f9aa 100644
        const isPinned = this.pins.includes(a.address);
        const pin = div()
          .id(`pin-${a.address}`)
-@@ -318,16 +635,33 @@ export default class Agents extends View {
+@@ -318,16 +647,33 @@ export default class Agents extends View {
        // Under a space header the space goes without saying; an automatic tab number says nothing.
        // Without a space header above (priority, pinned) the row names its space.
        const full = byPriority || isPinned;
@@ -544,14 +556,14 @@ index 4ec2d54..800f9aa 100644
 +      // agent name: "<what, else kind> #2" under a space header, "<space> · <what, else kind> #2" without.
 +      const kind = kindOf(a);
 +      const does = what.get(a.address);
-+      const num = numberOf(a);
++      const num = numberOf(a, full);
 +      const spaceLabel = full ? spaceName(a.space, a.space_name) : ""; // wrapper repos
 +      const name = spaceLabel || does || kind;
 +      const tail = spaceLabel ? [does || (crowd.get(a.space) > 1 ? kind : ""), num].filter(Boolean).join(" ") : "";
 +      const repo = repoOf(a); // wrapper repos
 +      // agent branch: the row says its branch (rowBranch) after its name, in the header's branch
 +      // green, both cut short as the row narrows.
-+      const ownBranch = rowBranch(a);
++      const ownBranch = rowBranch(a, full);
 +      const branchText = ownBranch ? shownBranch(ownBranch) : null;
 +      const branchMark = () => svg("mods/workspace-chrome/git-branch.svg").size(10).flex_none().text_color(t.ansi2 ?? t.dim);
        return h_flex()
@@ -573,7 +585,7 @@ index 4ec2d54..800f9aa 100644
          .cursor_pointer()
          .hover((s) => s.bg(t.hover))
          .on_hover((on, cx) => {
-@@ -337,18 +671,28 @@ export default class Agents extends View {
+@@ -337,18 +683,28 @@ export default class Agents extends View {
          })
          .on_click(() => run("pane.focus", { pane: a.pane }))
          .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
@@ -606,7 +618,7 @@ index 4ec2d54..800f9aa 100644
          .child(this.status(t, a, byPriority && !isPinned));
      };
  
-@@ -369,12 +713,12 @@ export default class Agents extends View {
+@@ -369,12 +725,12 @@ export default class Agents extends View {
        return h_flex()
          .id(g.id)
          .px(8)
@@ -622,7 +634,7 @@ index 4ec2d54..800f9aa 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,9 +733,79 @@ export default class Agents extends View {
+@@ -389,9 +745,79 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -703,7 +715,7 @@ index 4ec2d54..800f9aa 100644
  
      return v_flex()
        .size_full()
-@@ -399,44 +813,44 @@ export default class Agents extends View {
+@@ -399,44 +825,44 @@ export default class Agents extends View {
        .bg(t.chrome)
        .border_t(1)
        .border_color(t.border)
