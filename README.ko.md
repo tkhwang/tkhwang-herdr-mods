@@ -19,7 +19,7 @@
 | **Orchestrator 목록**<br>`tkhwang-orchestrator` | Spaces 위의 첫 목록: 일을 시키고 챙기는 터미널들. `+` 로 터미널이나 설치된 agent 를 시작하거나 focus 된 터미널을 넣고, 행을 누르면 그리로 간다 |
 | **Spaces 목록**<br>`better-spaces` | space 마다 branch, PR 상태, dev server 포트, 중첩된 worktree, 저장소나 task 폴더 이름을 딴 workbranch task, 그리고 space 마다 상태 표시 하나: ▶ 일하는 중, ❚❚ 나를 기다림, ■ 끝남 |
 | **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들. 행마다 agent 색 칸의 아이콘과 agent 가 하는 일 (없으면 그 종류), branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
-| **목록 접기**<br>Orchestrator, Spaces, Agents | 목록 이름 (뒤에 chevron) 을 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다; 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남는다 |
+| **목록의 자리와 접기**<br>Orchestrator, Spaces, Agents | Orchestrator 는 맨 위에, Agents 는 바닥에 붙어 각각 자기 행만큼의 높이를 차지하고 (Agents 는 위로 자란다), 그 사이는 Spaces 가 쓴다. 목록 이름 (뒤에 chevron) 을 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다; 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남는다 |
 | **탭 바**<br>`better-tabs` | 여러 줄로 넘어가고 끌어서 순서를 바꾸는 탭, 그 뒤로 `+`, 창 전환, 그리고 함께 끌 수 있고 ⋮ 메뉴에 넣어 둘 수 있는 **Files**, **Changes**, **Git** 버튼 |
 | **창 전환**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: 보이는 탭의 main 창 하나만, 옆에 창 하나와 함께, 또는 옆에 위아래로 쌓은 창 둘과 함께 |
 | **사이드 패널**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes, Git 이 한 폴더를 보인다: 탭의 main 창의 폴더나 위쪽 배너에서 고른 폴더이고, focus 가 바뀌어도 따라가지 않는다; 배너에는 프로젝트, 그 아래 `repo │ branch` 와 git 상태 |
@@ -150,7 +150,7 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 <details>
 <summary><b><code>config/layouts/tkhwang-herdr.json</code></b> · 창</summary>
 
-기본으로 들어 있는 `main` layout 의 복제본이다. 사이드바의 목록들 (`sidebar-lists`) 맨 위에 `tkhwang-orchestrator` 를 가리키는 block `orchestrator` 가 있고, 세 목록 block 의 `min` 은 20 이라 머리줄 높이까지 접힌다 (아래 `section-fold.js`). spaces block 은 `better-spaces`, agents block 은 `agents-dev`, Files block 은 `file-icons`, Changes 자리는 `better-changes`, 탭 바는 `better-tabs` (그 Files, Changes, Git 버튼은 block 의 `props` 에), 아래쪽의 0px `view-mode` block 은 `tkhwang-view-mode`, 0px `panel-font` block 은 `tkhwang-panel-font` (copy-on-select 의 것 옆) 를 가리킨다. 사이드 패널 (`panel-body`) 에는 `git-graph` 를 위한 세 번째 block `graph` 가 있고, `work` 열은 `tkhwang-update` 를 위한 block `mods-update` 를 아래쪽 가운데에 띄운다. 테마는 Catppuccin 이다: 다크 모드는 `herdr-catppuccin` (Mocha), 라이트 모드는 `herdr-catppuccin-latte`.
+기본으로 들어 있는 `main` layout 의 복제본이다. 사이드바의 목록들 (`sidebar-lists`) 맨 위에 `tkhwang-orchestrator` 를 가리키는 block `orchestrator` 가 있고, 세 목록 block 의 `min` 은 20 이라 머리줄 높이까지 접힌다 (아래 `section-fold.js`). 목록들은 스스로 크기를 정하므로 (Orchestrator 와 Agents 는 자기 행만큼, Spaces 는 나머지) `sidebar-lists` 는 `resizable: false` 다: 그 경계는 끌지 않는다. spaces block 은 `better-spaces`, agents block 은 `agents-dev`, Files block 은 `file-icons`, Changes 자리는 `better-changes`, 탭 바는 `better-tabs` (그 Files, Changes, Git 버튼은 block 의 `props` 에), 아래쪽의 0px `view-mode` block 은 `tkhwang-view-mode`, 0px `panel-font` block 은 `tkhwang-panel-font` (copy-on-select 의 것 옆) 를 가리킨다. 사이드 패널 (`panel-body`) 에는 `git-graph` 를 위한 세 번째 block `graph` 가 있고, `work` 열은 `tkhwang-update` 를 위한 block `mods-update` 를 아래쪽 가운데에 띄운다. 테마는 Catppuccin 이다: 다크 모드는 `herdr-catppuccin` (Mocha), 라이트 모드는 `herdr-catppuccin-latte`.
 
 </details>
 
@@ -272,9 +272,9 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 
 같은 일을 이름으로도 시킨다. command palette 의 **Orchestrator** 묶음 (`mod.json` 의 `palette`) 이나 `keys.json` 의 키로: `tkhwang-orchestrator.new` (메뉴), `.terminal` (터미널 시작), `.adopt` (focus 된 터미널을 넣기), `.focus` (orchestrator 로 가기: orchestrator 에 있으면 다음 것으로, 다른 곳에 있으면 나를 가장 기다리는 것으로). 묶인 키는 없고, 사이드바가 보이는 동안에만 듣는다.
 
-목록은 자기 행만큼의 높이다 (4 행까지, 그 뒤로는 scroll): 행이 바뀌면 자기 layout block (`orchestrator`) 의 크기를 `layout.resize` 로 맞추고, 그 뒤에 끌어서 바꾼 크기는 행이 다시 바뀔 때까지 둔다. 실행하는 프로그램은 `hc label` 하나이고, 네트워크에 닿지 않는다. orchestrator 의 space 와 agent 는 Spaces 와 Agents 목록에도 그대로 보인다.
+목록은 자기 행만큼의 높이다 (4 행까지, 그 뒤로는 scroll): 행이 바뀌면 자기 layout block (`orchestrator`) 의 크기를 `layout.resize` 로 맞춘다. 실행하는 프로그램은 `hc label` 하나이고, 네트워크에 닿지 않는다. orchestrator 의 space 와 agent 는 Spaces 와 Agents 목록에도 그대로 보인다.
 
-`own/shared/section-fold.js` 는 세 목록 (Orchestrator, Spaces, Agents) 을 접는 도구이고, `sync.sh` 가 `tkhwang-orchestrator`, `better-spaces`, `agents-dev` 에 복사한다. 목록 이름 뒤에 chevron 이 붙는다 (펴져 있으면 아래, 접혀 있으면 오른쪽): 이름을 누르면 목록이 머리줄만 남게 접히고, 다시 누르면 펴진다. 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남고 (Agents 는 agent 수도), 좁은 rail 에서는 chevron 과 그 표시만 남는다. 접힘은 따로 둔 값이 아니다: layout block 이 px 크기이고 머리줄보다 높지 않으면 접힌 것이다 (`isFolded`). `fold()` 가 `layout.resize {id, px}` 로 그렇게 만들고, Herdr 가 그 크기를 layout 의 다른 클릭과 함께 보관하므로 다시 시작해도 접혀 있으며, 비운 자리는 펴진 목록이 가진다. 접기 전의 크기는 shared `sidebar.unfolded` (`{ block id: { px } | { weight } }`) 에 두고 `unfold()` 가 그리로 돌아간다. 그래서 layout 은 block 이 머리줄 높이까지 줄어들게 해야 한다: 세 block 의 `min` 이 20 이다.
+`own/shared/section-fold.js` 는 세 목록 (Orchestrator, Spaces, Agents) 을 접는 도구이고, `sync.sh` 가 `tkhwang-orchestrator`, `better-spaces`, `agents-dev` 에 복사한다. 목록 이름 뒤에 chevron 이 붙는다 (펴져 있으면 아래, 접혀 있으면 오른쪽): 이름을 누르면 목록이 머리줄만 남게 접히고, 다시 누르면 펴진다. 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남고 (Agents 는 agent 수도), 좁은 rail 에서는 chevron 과 그 표시만 남는다. 접힘은 따로 둔 값이 아니다: layout block 이 px 크기이고 머리줄보다 높지 않으면 접힌 것이다 (`isFolded`). `fold()` 가 `layout.resize {id, px}` 로 그렇게 만들고, Herdr 가 그 크기를 layout 의 다른 클릭과 함께 보관하므로 다시 시작해도 접혀 있으며, 비운 자리는 펴진 목록이 가진다. 접기 전의 크기는 shared `sidebar.unfolded` (`{ block id: { px } | { weight } }`) 에 두고 `unfold()` 가 그리로 돌아간다. 그래서 layout 은 block 이 머리줄 높이까지 줄어들게 해야 한다: 세 block 의 `min` 이 20 이다. `shares()` 는 목록이 자기 column 의 자리를 다른 목록과 어떻게 나누는지 알려 준다 (자기 weight 와 weight 크기인 다른 목록들의 weight 합): Agents 목록의 `bottom up` 이 쓴다.
 
 </details>
 
@@ -285,7 +285,7 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 <details>
 <summary><b><code>agents-dev</code></b> · Agents 목록 · Herdr 의 <code>agents</code> 0.1.11 복제본</summary>
 
-**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `section fold`
+**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `section fold`, `bottom up`
 
 "Grouped by space" 머리줄에 space 의 색 이니셜 (Spaces 목록이 그리는 것처럼; `space initials` 표시), 굵은 이름, 구분선을 두고, ahead, behind, PR 은 두지 않는다 (space 의 git 상태는 Spaces 목록이, 누가 어디서 일하는지는 Agents 목록이 보인다); patch 는 `space headers` 표시. 정렬을 고르기 전에는 space 로 묶는다 (기본값은 space 머리줄이 없는 Priority); 고른 것은 이 저장소가 아니라 앱이 기억한다. space 머리줄을 누르면 agent 들을 접는 대신 Spaces 목록의 행처럼 그 space 를 고른다: space 의 agent 들은 늘 보인다 (`space select` 표시). Priority 의 section 머리줄은 여전히 접히고, agent 의 chevron 도 그 sub-terminal 을 접는다.
 
@@ -306,6 +306,8 @@ agent 행은 모두 같은 방식으로 읽힌다 (`agent name` 표시): agent �
 layout 의 `agents` block props 가 Spaces 목록과 같은 방식으로 목록의 크기를 정하고, 글꼴은 인터페이스 글꼴이다 (`sidebar size` 표시; `main.js` 맨 위의 `fs` 와 `rowPx`): `font_size` 는 기본 목록을 그리는 13 px 자리에 들어가고 모든 글자 크기가 그에 따라 바뀐다 (여기는 12), `row_scale` 은 모든 행과 머리줄의 높이에 곱한다 (여기는 0.85). 둘이 없으면 인터페이스 글자 크기를 따르지 않는 기본 크기를 지킨다. 자기 props 를 가진 overlay 인 정렬 메뉴도 기본 크기를 지킨다.
 
 목록 이름 **Agents** 를 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다 (`section fold` 표시; 위 `section-fold.js`): 접힌 머리줄에는 agent 수와 그중 가장 급한 상태 표시가 남고, 정렬 버튼은 빠진다. 머리줄이 없는 좁은 rail 에서는 chevron 과 그 표시가 한 행으로 남는다.
+
+목록은 사이드바 바닥에 붙어 있고 위로 자란다 (`bottom up` 표시): block 은 머리줄과 행만큼의 높이이고, 나머지 자리는 Spaces 목록이 쓴다. block 은 weight 크기로 남고, mod 가 그 높이가 되는 weight 를 `layout.resize` 로 정한다. 그 높이는 weight 크기인 목록들이 나누는 자리의 60 % 까지이고 (`MOST`), 넘으면 목록이 scroll 된다; 그 자리는 block 자신의 높이와 weight 들에서 계산한다 (`section-fold.js` 의 `shares()`; mod 는 column 의 높이를 받지 못한다). 행이나 그 자리가 바뀔 때 다시 맞추고, 창 크기를 바꾸는 동안처럼 자리만 바뀔 때는 멈춘 뒤 (150 ms, `SETTLE_MS`) 에 맞춘다. 자리를 나눌 다른 목록이 없으면 (Spaces 를 접었을 때) block 이 그 자리를 다 가지고, 행은 그래도 바닥에 놓인다: 행 위에 남는 높이만큼의 빈 칸을 둔다.
 
 </details>
 

@@ -27,8 +27,8 @@
 // (from one, to the next; from elsewhere, to the one that needs you most).
 //
 // The section is as tall as its rows (up to MOST of them, then it scrolls): it sizes its own
-// layout block when its rows change, and leaves a size dragged since alone until they change
-// again. Its name folds it to its header (section-fold.js, shared with Spaces and Agents).
+// layout block when its rows change (the boundaries between the lists aren't dragged: the
+// layout's `sidebar-lists` isn't resizable). Its name folds it to its header (section-fold.js, shared with Spaces and Agents).
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, spaces, focused, knownAgents, run, hc, theme, shared, setShared, openOverlay, closeOverlay, nextCommand, notify, props, layout } from "herdr";
@@ -315,8 +315,7 @@ export default class Orchestrator extends View {
     const shown = Math.min(list.length, MOST);
     const body = shown ? shown * rowH + (shown - 1) * GAP + rowPx(8) : rail ? 0 : rowPx(28);
     const fit = headPx + body;
-    // As tall as its rows: sized when what it shows changes, not on every render, so a size
-    // dragged since stays until then.
+    // As tall as its rows: sized when what it shows changes, not on every render.
     if (shut) this.fitted = null;
     else if (section && this.fitted !== fit) {
       this.fitted = fit;

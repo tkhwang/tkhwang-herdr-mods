@@ -11,6 +11,9 @@
 // "sidebar.unfolded" ({ [block id]: { px } | { weight } }), for unfold() to go back to.
 //
 // The layout must let a block get that small: its `min` no more than the header's height.
+//
+// shares() says how a section shares its column's room with the others, for a list that sizes
+// itself by weight (the Agents list, marked "bottom up" there).
 import { svg } from "gpui-kit";
 import { layout, run, shared, setShared } from "herdr";
 
@@ -33,6 +36,21 @@ function find(node, test, parent = null) {
  *  @param {string} mod */
 export function sectionOf(mod) {
   return find(layout(), (n, parent) => n.type === "block" && n.content?.mod === mod && parent?.type === "column");
+}
+
+// A node's weight: 1 when it has no size (the layout's default), null when it is sized in px.
+const weightOf = (node) => (node?.size == null ? 1 : typeof node.size.weight === "number" ? node.size.weight : null);
+
+/** How `section` shares the room its column's px-sized children leave: `mine`, its own weight
+ *  (null when it is sized in px, or there is no section), and `others`, the weights of the
+ *  column's other children that are sized by weight, added up (0: it shares the room with none,
+ *  and has all of it).
+ *  @param {any} section @returns {{ mine: number | null, others: number }} */
+export function shares(section) {
+  if (!section?.id) return { mine: null, others: 0 };
+  const column = find(layout(), (n) => n.type === "column" && (n.children ?? []).some((c) => c.id === section.id));
+  const others = (column?.children ?? []).reduce((sum, c) => (c.id === section.id || c.hidden ? sum : sum + (weightOf(c) ?? 0)), 0);
+  return { mine: weightOf(section), others };
 }
 
 /** Whether `section` is folded: sized in px, no taller than its header (`head` px, with any
