@@ -1,8 +1,8 @@
 diff --git a/main.js b/main.js
-index f8aa00f..cf353ae 100644
+index f8aa00f..4a33510 100644
 --- a/main.js
 +++ b/main.js
-@@ -1,15 +1,31 @@
+@@ -1,15 +1,34 @@
 +// Changed from munza/herdr-mods@77d94f7: a line of dev server ports under a space
 +// (ports.js, from the spaces-dev mod), code marked "dev ports"; updateColors waits for
 +// shared colors after a start (marked "space colors"); an agent status mark at the right
@@ -14,7 +14,9 @@ index f8aa00f..cf353ae 100644
 +// under it when it has one repo, and after its task folder with a line for the project and
 +// what differs from usual (a repo off the task's branch, ahead or behind) when it has
 +// several, and publishes them for the Agents list (marked "wrapper repos"); the layout block's
-+// font_size and row_scale size its text and rows (marked "sidebar size", with typography.js).
++// font_size and row_scale size its text and rows (marked "sidebar size", with typography.js);
++// the section's name folds the list to its header and opens it again (section-fold.js, shared
++// with tkhwang-orchestrator and agents-dev, marked "section fold").
  // Better Spaces: a native spaces sidebar with right-aligned branches, nested
  // worktrees, and a PR status line. Repository facts follow each space's first
  // terminal. Agent attention and GitHub PR state remain separate concepts.
@@ -24,6 +26,7 @@ index f8aa00f..cf353ae 100644
 +import { em, rowPx } from "./typography.js"; // rowPx: sidebar size
 +import { readPorts, portsDir, portPieces, PORT_LINE } from "./ports.js"; // dev ports
 +import { navigationTarget } from "./navigation.js"; // status mark
++import { sectionOf, isFolded, fold, unfold, foldMark } from "./section-fold.js"; // section fold
  import { View, div, svg } from "gpui-kit";
  import { v_flex, h_flex } from "gpui-base";
  import {
@@ -35,7 +38,7 @@ index f8aa00f..cf353ae 100644
    run,
    openOverlay,
    exec,
-@@ -20,6 +36,7 @@ import {
+@@ -20,6 +39,7 @@ import {
    watchFolder,
    window,
    layout,
@@ -43,7 +46,7 @@ index f8aa00f..cf353ae 100644
  } from "herdr";
  
  function find(node, id) {
-@@ -38,7 +55,7 @@ function spaceFolder(space, paneList) {
+@@ -38,7 +58,7 @@ function spaceFolder(space, paneList) {
    return paneList.find((pane) => tabIDs.has(pane.tab) && pane.cwd)?.cwd || space.folder;
  }
  
@@ -52,7 +55,7 @@ index f8aa00f..cf353ae 100644
  const checkoutKey = (space, paneList) =>
    JSON.stringify([space.machine ?? null, spaceFolder(space, paneList)]);
  const basename = (path) => path.replace(/\/+$/, "").split("/").pop();
-@@ -47,6 +64,50 @@ const basename = (path) => path.replace(/\/+$/, "").split("/").pop();
+@@ -47,6 +67,50 @@ const basename = (path) => path.replace(/\/+$/, "").split("/").pop();
  // occasionally to catch edits and commits made outside Herdr.
  const GIT_FALLBACK_MS = 15000;
  
@@ -103,7 +106,7 @@ index f8aa00f..cf353ae 100644
  // What a stored color name looks like on an avatar (the same in every mod
  // that draws space avatars): one strong color per hue, light and dark alike.
  const AVATAR_COLORS = {
-@@ -63,9 +124,67 @@ export function glyph(status) {
+@@ -63,9 +127,67 @@ export function glyph(status) {
    return status === "blocked" || status === "done" ? "●" : "·";
  }
  
@@ -172,7 +175,7 @@ index f8aa00f..cf353ae 100644
  
  export default class Spaces extends View {
    // ── Lifecycle and refresh scheduling ──────────────────────────────────────
-@@ -83,6 +202,10 @@ export default class Spaces extends View {
+@@ -83,6 +205,10 @@ export default class Spaces extends View {
      this.ready = {}; // machine -> its layout was readable at the last look
      this.at = {}; // Space ID -> checkout key at the previous refresh.
      this.watching = new Set(); // local repos' git folders
@@ -183,7 +186,7 @@ index f8aa00f..cf353ae 100644
      // Spaces made while this runs wait (at most a moment) for their git, so a
      // worktree appears under its repo instead of jumping there.
      this.shown = new Set(spaces().map((s) => s.id));
-@@ -101,6 +224,134 @@ export default class Spaces extends View {
+@@ -101,6 +227,134 @@ export default class Spaces extends View {
      // `git status` walks the whole tree, on another machine a process there:
      // only when its answer could have changed (see `due`).
      cx.timer.every(250, (cx) => this.checkNew(cx));
@@ -318,7 +321,7 @@ index f8aa00f..cf353ae 100644
    }
  
    checkNew(cx) {
-@@ -123,6 +374,7 @@ export default class Spaces extends View {
+@@ -123,6 +377,7 @@ export default class Spaces extends View {
      this.prObserver.refresh(places, cx);
      const due = this.due(now, sp, ps);
      if (due.size) this.refreshGit(due, cx);
@@ -326,7 +329,7 @@ index f8aa00f..cf353ae 100644
      if (sp.some((s) => !this.shown.has(s.id))) cx.notify();
    }
  
-@@ -188,7 +440,9 @@ export default class Spaces extends View {
+@@ -188,7 +443,9 @@ export default class Spaces extends View {
  
      if (window().active) {
        for (const key of usedKeys) {
@@ -337,7 +340,7 @@ index f8aa00f..cf353ae 100644
          if (
            needsPolling &&
            !this.folded.has(JSON.parse(key)[0]) &&
-@@ -268,8 +522,10 @@ export default class Spaces extends View {
+@@ -268,8 +525,10 @@ export default class Spaces extends View {
        );
        if (r.code !== 0) {
          // Only git's own "no" is remembered as no repo; anything else is asked again.
@@ -349,7 +352,7 @@ index f8aa00f..cf353ae 100644
          return;
        }
        // The repo's own .git folder names it; a worktree's top differs from it.
-@@ -304,6 +560,9 @@ export default class Spaces extends View {
+@@ -304,6 +563,9 @@ export default class Spaces extends View {
          }
        }
        this.git[key] = info;
@@ -359,7 +362,7 @@ index f8aa00f..cf353ae 100644
        if (!on) this.watch(repo, cx);
      } catch {
        // Couldn't ask (the machine is away): keep what it showed, look again later.
-@@ -312,6 +571,105 @@ export default class Spaces extends View {
+@@ -312,6 +574,105 @@ export default class Spaces extends View {
      }
    }
  
@@ -465,7 +468,7 @@ index f8aa00f..cf353ae 100644
    watch(repo, cx) {
      if (this.watching.has(repo)) return;
      this.watching.add(repo);
-@@ -355,7 +713,11 @@ export default class Spaces extends View {
+@@ -355,7 +716,11 @@ export default class Spaces extends View {
        Date.now() - (this.born[w.id] ??= Date.now()) > 1500;
      for (const w of sp) if (!this.shown.has(w.id) && ready(w)) this.shown.add(w.id);
      const list = sp
@@ -478,7 +481,7 @@ index f8aa00f..cf353ae 100644
        .filter((r) => this.shown.has(r.w.id));
      const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
      const nested = (r) => r.g?.linked && mains.has(r.g.repo);
-@@ -375,7 +737,13 @@ export default class Spaces extends View {
+@@ -375,7 +740,13 @@ export default class Spaces extends View {
    // The rows, under a header per machine once one isn't this computer.
    grouped(t, collapsed) {
      const rows = this.ordered();
@@ -493,7 +496,7 @@ index f8aa00f..cf353ae 100644
      const remote = [
        ...new Set([
          ...rows.map((r) => r.w.machine).filter(Boolean),
-@@ -393,7 +761,7 @@ export default class Spaces extends View {
+@@ -393,7 +764,7 @@ export default class Spaces extends View {
      const loadingRow = (m) =>
        div()
          .id(`machine-loading-${m ?? "local"}`)
@@ -502,7 +505,7 @@ index f8aa00f..cf353ae 100644
          .flex_none()
          .px(8)
          .text_size(em(0.95))
-@@ -408,7 +776,7 @@ export default class Spaces extends View {
+@@ -408,7 +779,7 @@ export default class Spaces extends View {
        const folded = this.folded.has(m);
        const head = h_flex()
          .id(`machine-${m ?? "local"}`)
@@ -511,7 +514,7 @@ index f8aa00f..cf353ae 100644
          .flex_none()
          .px(collapsed ? 2 : 8)
          .gap(7)
-@@ -472,7 +840,7 @@ export default class Spaces extends View {
+@@ -472,7 +843,7 @@ export default class Spaces extends View {
          );
        const empty = h_flex()
          .id(`machine-new-${m ?? "local"}`)
@@ -520,7 +523,7 @@ index f8aa00f..cf353ae 100644
          .flex_none()
          .px(8)
          .gap(7)
-@@ -610,7 +978,7 @@ export default class Spaces extends View {
+@@ -610,7 +981,7 @@ export default class Spaces extends View {
      const status = this.checkoutStatus(w);
      return h_flex()
        .id(`space-pr-line-${w.id}`)
@@ -529,7 +532,7 @@ index f8aa00f..cf353ae 100644
        .pl(tree ? 44 : 27)
        .gap(6)
        .items_center()
-@@ -629,22 +997,28 @@ export default class Spaces extends View {
+@@ -629,22 +1000,28 @@ export default class Spaces extends View {
    }
    // ── Expanded/compact rows and sidebar rendering ──────────────────────────
  
@@ -562,7 +565,7 @@ index f8aa00f..cf353ae 100644
        .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
        .when(this.pressed === i && this.over !== i, (el) => el.opacity(0.5))
        .when(this.pressed !== null && this.over === i && this.pressed !== i, (el) =>
-@@ -698,35 +1072,43 @@ export default class Spaces extends View {
+@@ -698,35 +1075,43 @@ export default class Spaces extends View {
                  .bg(fill)
                  .items_center()
                  .justify_center()
@@ -616,7 +619,7 @@ index f8aa00f..cf353ae 100644
        .hover((s) => s.bg(t.hover))
        .on_click(() => run("space.select", { id: w.id }))
        .child(
-@@ -734,13 +1116,23 @@ export default class Spaces extends View {
+@@ -734,13 +1119,23 @@ export default class Spaces extends View {
            .text_color(w.active ? t.foreground : t.muted)
            .child(String(i + 1)),
        )
@@ -642,7 +645,22 @@ index f8aa00f..cf353ae 100644
      const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
      const ids = new Set(sp.map((p) => p.id));
      const kept = Object.fromEntries(
-@@ -772,7 +1164,7 @@ export default class Spaces extends View {
+@@ -759,6 +1154,14 @@ export default class Spaces extends View {
+   render() {
+     const t = theme();
+     const collapsed = (this.width ?? find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
++    // section fold: a click on the section's name folds the list to this header and opens it
++    // again. Folded, the header still shows the most urgent state among the spaces, as a
++    // space's row does; in the rail, where the name isn't drawn, its chevron stays to open it by.
++    const section = sectionOf("better-spaces");
++    const headPx = rowPx(31);
++    const shut = isFolded(section, headPx);
++    const urgent = shut ? ["blocked", "done"].find((st) => spaces().some((s) => s.status === st)) ?? null : null;
++    const railShut = collapsed && shut; // laid out as a rail row is: the chevron for its number, then the mark
+     return v_flex()
+       .id("better-spaces-root")
+       .size_full()
+@@ -772,41 +1175,70 @@ export default class Spaces extends View {
        })
        .child(
          h_flex()
@@ -651,16 +669,95 @@ index f8aa00f..cf353ae 100644
            .pl(16)
            .pr(10)
            .items_center()
-@@ -800,6 +1192,9 @@ export default class Spaces extends View {
-           .min_h(0)
-           .px(8)
-           .pb(14)
-+          // current highlight, status mark: rows with a background (current, working) sit apart
-+          // instead of running into one block.
-+          .gap(3)
-           .overflow_y_scrollbar()
-           .mode("always")
-           .on_mouse_up("left", (_e, cx) => {
+           .justify_between()
+           .text_size(em(0.9))
+           .text_color(t.dim)
+-          .when(!collapsed, (el) => el.child("Spaces"))
+-          .child(
+-            div()
+-              .id("space-new")
+-              .size(26)
+-              .flex_none()
+-              .flex()
+-              .items_center()
+-              .justify_center()
+-              .rounded(6)
+-              .hover((s) => s.bg(t.hover).text_color(t.foreground))
+-              .on_click(() => run("space.new"))
+-              .child(svg("mods/better-spaces/plus.svg").size(14)),
++          .when(railShut, (el) => el.pl(8).pr(8).justify_center().gap(4)) // section fold
++          .when(!collapsed || shut, (el) =>
++            el.child(
++              h_flex() // section fold
++                .id("spaces-fold")
++                .gap(4)
++                .items_center()
++                .when(Boolean(section), (el) =>
++                  el
++                    .cursor_pointer()
++                    .hover((s) => s.text_color(t.foreground))
++                    .tooltip(shut ? "Show the spaces" : "Fold")
++                    .on_click(() => (shut ? unfold(section) : fold(section, headPx))),
++                )
++                .when(!collapsed, (el) => el.child("Spaces"))
++                .when(Boolean(section), (el) => el.child(foldMark(!shut))),
++            ),
++          )
++          .when(shut, (el) => // section fold
++            el
++              .when(!collapsed, (el) => el.child(div().flex_1()))
++              .child(statusMark("folded", urgent, agents().some((a) => a.status === "working"), t)),
++          )
++          .when(!railShut, (el) => // section fold: the rail's folded header has the chevron alone
++            el.child(
++              div()
++                .id("space-new")
++                .size(26)
++                .flex_none()
++                .flex()
++                .items_center()
++                .justify_center()
++                .rounded(6)
++                .hover((s) => s.bg(t.hover).text_color(t.foreground))
++                .on_click(() => run("space.new"))
++                .child(svg("mods/better-spaces/plus.svg").size(14)),
++            ),
+           ),
+       )
+-      .child(
+-        v_flex()
+-          .flex_1()
+-          .min_h(0)
+-          .px(8)
+-          .pb(14)
+-          .overflow_y_scrollbar()
+-          .mode("always")
+-          .on_mouse_up("left", (_e, cx) => {
+-            this.pressed = null;
+-            cx.notify();
+-          })
+-          .children(this.grouped(t, collapsed)),
++      .when(!shut, (el) => // section fold
++        el.child(
++          v_flex()
++            .flex_1()
++            .min_h(0)
++            .px(8)
++            .pb(14)
++            // current highlight, status mark: rows with a background (current, working) sit apart
++            // instead of running into one block.
++            .gap(3)
++            .overflow_y_scrollbar()
++            .mode("always")
++            .on_mouse_up("left", (_e, cx) => {
++              this.pressed = null;
++              cx.notify();
++            })
++            .children(this.grouped(t, collapsed)),
++        ),
+       );
+   }
+ }
 diff --git a/typography.js b/typography.js
 index 4066bed..122e570 100644
 --- a/typography.js

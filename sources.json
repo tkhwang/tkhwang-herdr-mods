@@ -20,7 +20,7 @@
         "path": "defaults/mods/agents"
       },
       "license": "herdr",
-      "shared": ["play.svg", "pause.svg", "stop.svg"]
+      "shared": ["play.svg", "pause.svg", "stop.svg", "section-fold.js"]
     },
     "changes-dev": {
       "kind": "herdr",
@@ -71,7 +71,7 @@
           "license": "herdr-spaces-status"
         }
       ],
-      "shared": ["ports.js", "play.svg", "pause.svg", "stop.svg"]
+      "shared": ["ports.js", "play.svg", "pause.svg", "stop.svg", "section-fold.js"]
     },
     "better-changes": {
       "kind": "oss",
@@ -179,6 +179,10 @@
     "tkhwang-panel-font": {
       "kind": "own",
       "shared": ["panel-font.js"]
+    },
+    "tkhwang-orchestrator": {
+      "kind": "own",
+      "shared": ["section-fold.js", "play.svg", "pause.svg", "stop.svg"]
     }
   },
   "themes": [

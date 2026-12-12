@@ -16,8 +16,10 @@ My [Herdr app](https://herdr.dev/core/) window, as files: my layout and config, 
 
 | Where | What you get |
 | --- | --- |
+| **Orchestrator list**<br>`tkhwang-orchestrator` | the first list, above Spaces: the terminals work is handed out and kept track of from. `+` starts a terminal or an installed agent, or takes in the focused terminal, and a click on a row goes to it |
 | **Spaces list**<br>`better-spaces` | branch, PR status and dev server ports per space, nested worktrees, workbranch tasks named after their repo or task folder, and one status mark per space: ▶ working, ❚❚ needs you, ■ done |
 | **Agents list**<br>`agents-dev` | agents grouped under their space, each row what its agent does (its kind when it has no title) beside its icon on a tile in the agent's color, with its own branch when they differ and its repo in a multi-repo task; the current space and agent each marked with a bar |
+| **Folding the lists**<br>Orchestrator, Spaces, Agents | a click on a list's name (it has a chevron after it) folds the list to its header, and another opens it again; a folded header keeps the most urgent status mark under it |
 | **Tab bar**<br>`better-tabs` | tabs that wrap onto more lines and drag to reorder, then `+`, the window switch, and **Files**, **Changes** and **Git** buttons that drag too or tuck into a ⋮ menu |
 | **Window switch**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: the shown tab's main window alone, with one window beside it, or with two stacked beside it |
 | **Side panel**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes and Git show one folder, the tab's main window's or one picked in the banner at their top, and the focus no longer moves them; the banner names the project, then `repo │ branch` with its git state |
@@ -61,8 +63,8 @@ Other people's code and mine are kept apart, so it is always clear what I change
 | `upstream/<mod>/` | theirs | the mod as its source ships it, at the commit `sources.json` pins; never edited by hand |
 | `upstream/<mod>.extra/` | theirs | single files taken into that mod from another repo (`navigation.js` from filipores/herdr-spaces-status; `lookup.js` and `icons.js` from file-icons) |
 | `patches/<mod>.patch` | mine | everything I changed in that mod, as one diff against its upstream |
-| `own/shared/` | mine | files several mods carry the same copy of: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `play.svg`, `pause.svg`, `stop.svg` |
-| `own/mods/<mod>/` | mine | mods written from scratch: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font` |
+| `own/shared/` | mine | files several mods carry the same copy of: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `section-fold.js`, `play.svg`, `pause.svg`, `stop.svg` |
+| `own/mods/<mod>/` | mine | mods written from scratch: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator` |
 | `config/` | mine | `layouts/tkhwang-herdr.json`, `settings.json`, `keys.json`; `mod-settings.json`, each mod's `settings` (below) |
 | `licenses/<source>/` | theirs | each source's `LICENSE` and `NOTICE`, as shipped at the pinned commit; `NOTICE-<commit>` beside it while mods from one source are pinned at different commits |
 | `sources.json` | | where each mod comes from: repo, path, commit (and tag), license, extra files, shared files |
@@ -148,7 +150,7 @@ In `config/` and `own/`.
 <details>
 <summary><b><code>config/layouts/tkhwang-herdr.json</code></b> · the window</summary>
 
-Clone of the shipped `main` layout; its spaces block points to `better-spaces`, its agents block to `agents-dev`, its Files block to `file-icons`, its Changes slot to `better-changes`, its tab bar to `better-tabs` (its Files, Changes and Git buttons in the block's `props`), a 0px `view-mode` block at the bottom to `tkhwang-view-mode` and a 0px `panel-font` block to `tkhwang-panel-font` (beside copy-on-select's), its side panel (`panel-body`) has a third block, `graph`, for `git-graph`, and its `work` column floats a block, `mods-update`, at its bottom center for `tkhwang-update`. Its theme is Catppuccin: `herdr-catppuccin` (Mocha) in dark mode, `herdr-catppuccin-latte` in light mode.
+Clone of the shipped `main` layout; the sidebar's lists (`sidebar-lists`) start with a block `orchestrator` that points to `tkhwang-orchestrator`, and the three list blocks have `min` 20, so each folds to its header's height (`section-fold.js` below); its spaces block points to `better-spaces`, its agents block to `agents-dev`, its Files block to `file-icons`, its Changes slot to `better-changes`, its tab bar to `better-tabs` (its Files, Changes and Git buttons in the block's `props`), a 0px `view-mode` block at the bottom to `tkhwang-view-mode` and a 0px `panel-font` block to `tkhwang-panel-font` (beside copy-on-select's), its side panel (`panel-body`) has a third block, `graph`, for `git-graph`, and its `work` column floats a block, `mods-update`, at its bottom center for `tkhwang-update`. Its theme is Catppuccin: `herdr-catppuccin` (Mocha) in dark mode, `herdr-catppuccin-latte` in light mode.
 
 </details>
 
@@ -257,6 +259,25 @@ Its state is the shared `tkhwang-update`. What it checks is `REPO` and `BRANCH` 
 
 </details>
 
+<details>
+<summary><b><code>own/mods/tkhwang-orchestrator</code>, <code>own/shared/section-fold.js</code></b> · the Orchestrator list, and folding the sidebar's lists</summary>
+
+**Marker:** `section fold`, in `better-spaces` and `agents-dev`
+
+The first list of the sidebar. Spaces are where the work is and Agents who does it; an orchestrator is the terminal that work is handed out and kept track of from: the coding agent it is talked over with runs in it. For now it is a terminal like any other, and what more the list does is still to be decided.
+
+A terminal is an orchestrator while it has the hc label `orchestrator`. herdr-core keeps the label with the terminal, so it is still one after a restart, and another program finds them with `hc ls --label orchestrator=1` (`hc label <terminal> orchestrator=1` sets it, `orchestrator=` takes it off). A row is drawn as a row of the Agents list is: the icon on a tile in the agent's color, what the agent does (the name of its pane, else the title the agent set, else its kind), a dim line under it with where it is (its space and branch), how long it has been in its state, and the status mark at the right end (`play.svg`, `pause.svg`, `stop.svg`, the files the Spaces and Agents lists have). A click goes to that terminal, and the pin a hovered row shows only takes the label off: the terminal goes on running where it is.
+
+`+` opens a menu: **Terminal**, the installed agents (`knownAgents()`, as in Herdr's own `+` menu) and **Use the focused terminal**. The first two start in a new tab of the space named `orchestrator` (made in the focused terminal's folder when there is none), and the terminal gets the label once its pane is there. The last leaves the focused terminal where it is and only gives it the label. The menu is a popup (the same mod, with props `{ menu: true }`) that closes at the click, so it only leaves what was picked in the shared `tkhwang-orchestrator.request`, and the sidebar's copy does it.
+
+The same can be asked for by name, from the **Orchestrator** group of the command palette (`palette` in `mod.json`) or a key in `keys.json`: `tkhwang-orchestrator.new` (the menu), `.terminal` (start a terminal), `.adopt` (take in the focused terminal) and `.focus` (go to an orchestrator: from one, to the next; from elsewhere, to the one that needs you most). No keys are bound, and they are heard only while the sidebar shows.
+
+The list is as tall as its rows (up to 4, then it scrolls): when its rows change it sizes its own layout block (`orchestrator`) with `layout.resize`, and leaves a size dragged since alone until they change again. The only program it runs is `hc label`, and it doesn't touch the network. An orchestrator's space and agent still show in the Spaces and Agents lists.
+
+`own/shared/section-fold.js` is what folds the three lists (Orchestrator, Spaces, Agents), and `sync.sh` copies it into `tkhwang-orchestrator`, `better-spaces` and `agents-dev`. A list's name has a chevron after it (down while it is open, right while it is folded): a click on the name folds the list to its header, and another opens it again. A folded header keeps the most urgent status mark under it (and, for Agents, the number of agents), and in the narrow rail only the chevron and that mark are left. Folded is not a value of its own: a list is folded while its layout block is sized in px and no taller than its header (`isFolded`). `fold()` makes it so with `layout.resize {id, px}`, Herdr keeps that size with the layout's other clicks, so a folded list is still folded after a restart, and the room it gave up goes to the lists still open. The size it had before is kept in the shared `sidebar.unfolded` (`{ block id: { px } | { weight } }`) for `unfold()` to go back to. So the layout must let a block get as small as its header: the three blocks have `min` 20.
+
+</details>
+
 ### Herdr's own mods, changed
 
 `kind: herdr`: `upstream/<mod>/` is the shipped mod at the version it was cloned from, `patches/<mod>.patch` my change.
@@ -264,7 +285,7 @@ Its state is the shared `tkhwang-update`. What it checks is `REPO` and `BRANCH` 
 <details>
 <summary><b><code>agents-dev</code></b> · Agents list · clone of Herdr's <code>agents</code> 0.1.11</summary>
 
-**Markers:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`
+**Markers:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `section fold`
 
 "Grouped by space" headers with the space's colored initials (as the Spaces list draws them; marked `space initials`), bold name and separators, without ahead, behind or PRs (the Spaces list shows a space's git state, the Agents list who works where); patch marked `space headers`. Until a sort is picked it groups by space (the shipped default is Priority, which has no space headers); the pick is kept by the app, not in this repo. A click on a space header selects that space, as its row in the Spaces list does, instead of folding its agents away: a space's agents always show (marked `space select`). Priority's section headers still fold, and so does an agent's chevron its sub-terminals.
 
@@ -283,6 +304,8 @@ Every agent's row reads the same way (marked `agent name`): what the agent does,
 Each row's icon sits on a tile in its agent's color (marked `agent color`; `BRAND` at the top of `main.js`): Claude Code's orange and Codex's blue, their icons' own, and the text color, a gray tile, for an agent not listed (Grok, whose mark is black or white). Only the tile has the color, a pale fill with a line around it: the row's background and the mark at its right end stay its status's, where orange is needs you and blue is working. Herdr's program table gives every agent the same dark tile, so the colors are kept here; a terminal's frame can't carry them, since a layout frames every pane alike.
 
 The layout's `agents` block props size the list the same way as the Spaces list's, in the interface font (marked `sidebar size`; `fs` and `rowPx` at the top of `main.js`): `font_size` stands for the 13 px the shipped list is drawn at and every text size scales with it (12 here), and `row_scale` multiplies every row and header height (0.85 here). Without them it keeps the shipped sizes, which don't follow the interface text size. The sort menu, an overlay with its own props, keeps them too.
+
+A click on the list's name, **Agents**, folds it to its header, and another opens it again (marked `section fold`; `section-fold.js` above): the folded header keeps the number of agents and the most urgent status mark among them, and drops the sort button. In the narrow rail, which has no header, the chevron and that mark stay as one row.
 
 </details>
 
@@ -343,7 +366,7 @@ In a workbranch wrapper folder (not a repo, repos right under it such as `backen
 <details>
 <summary><b><code>better-spaces</code></b> · Spaces list · <a href="https://github.com/munza/herdr-mods/tree/main/better-spaces">munza/herdr-mods</a> at <code>77d94f7</code>, patched</summary>
 
-**Markers:** `dev ports`, `space colors`, `status mark`, `current highlight`, `wrapper repos`, `sidebar size`
+**Markers:** `dev ports`, `space colors`, `status mark`, `current highlight`, `wrapper repos`, `sidebar size`, `section fold`
 
 [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-spaces) at `77d94f7` (branch right-aligned on the space row, worktrees nested, PR status from `gh`), in the spaces block. Patched with the same `dev ports` line (`ports.js` and lines marked `dev ports`), and `updateColors` waits up to 2 s after a start for the shared `space.colors` (marked `space colors`): without that its first tick recolored every space. It runs `git`, `hc` and `gh` (GitHub with your local `gh` login). A space whose first terminal is in a workbranch task folder (not a repo: a `.workbranch.task` file beside the repos it holds, such as `feature-login-task-a/backend` and `feature-login-task-a/frontend`, or, for a task made before that file, a folder of repos right under the project's `.workbranch.config` other than its `_base`), or in a repo right in one, takes the row's width (nothing beside the name) and one dim line under it. A task of one repo is named after the repo (`tkhwang-herdr-mods`), and the line shows the repo's branch (`feat/update-1105-part2`), ahead and behind: the repo first, then the branch that says which task. A task of several repos is named after the task folder (`feature-login-task-a`), since its repos are the same in every task, and the line shows the project (`PROJECT_NAME` in `.workbranch.config`) and only the repos with something to say, by name: a branch other than the task's, ahead and behind. A lone repo's branch is green (marked `branch color`, as in the Agents list), and a branch other than the task's is yellow in both: the task file's `REPO_BRANCH`, else the folder name with `-` read as `/`, which is how workbranch names the folder. Every repo's branch is in that line's tooltip; the project, task and folder in the name's. A space the person named keeps its name, with the repo's name before a lone repo's branch. The tasks are published as the shared `better-spaces.wrappers` for the Agents list (marked `wrapper repos`; `TASK_INFO`, `better-changes`' repo loop behind the task check, at most 6 repos, read every 15 s while the window is active and after a command ends in the space). No PR status for a task folder.
 
@@ -354,6 +377,8 @@ A space's avatar shows the first letters of its name's first and last words (`tk
 The active space row has a pale tint of the text color (18 %, stronger than a hover's 10 %, and shown in light themes too) a bold name and a 3 px bar on its left edge in the text color (marked `current highlight`; `currentBar`), so where you are reads at a glance whatever the background; when its agent needs you or works, the tint is a deeper orange or working blue instead. Rows are 3 px apart, so two rows with a background read as two, not one block. So the theme's working blue means working alone: before, the current row's cyan was the biggest blue area and drowned the working marks.
 
 The layout's `spaces` block props size the list, in the interface font (marked `sidebar size`; `em` and `rowPx` in `typography.js`): `font_size` is the px every text size scales from (12 here; without it, the interface text size), and `row_scale` multiplies every row height (0.85 here; without it, 1: a space row 30 px, a worktree row 28 px, its PR, task and port lines). Icons and avatars keep their size.
+
+A click on the list's name, **Spaces**, folds it to its header, and another opens it again (marked `section fold`; `section-fold.js` above): the folded header keeps the most urgent status mark among the spaces (`statusMark`) and `+`, and in the narrow rail only the chevron and that mark are left.
 
 </details>
 

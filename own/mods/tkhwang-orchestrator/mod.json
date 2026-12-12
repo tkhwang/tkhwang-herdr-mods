@@ -1,0 +1,30 @@
+{
+  "place": "none",
+  "title": "Orchestrator",
+  "palette": [
+    {
+      "title": "Start an orchestrator…",
+      "command": "tkhwang-orchestrator.new",
+      "group": "Orchestrator",
+      "words": "new agent terminal control tower"
+    },
+    {
+      "title": "Start an orchestrator terminal",
+      "command": "tkhwang-orchestrator.terminal",
+      "group": "Orchestrator",
+      "words": "new shell control tower"
+    },
+    {
+      "title": "Use the focused terminal as an orchestrator",
+      "command": "tkhwang-orchestrator.adopt",
+      "group": "Orchestrator",
+      "words": "mark pin label control tower"
+    },
+    {
+      "title": "Go to the orchestrator",
+      "command": "tkhwang-orchestrator.focus",
+      "group": "Orchestrator",
+      "words": "focus next control tower"
+    }
+  ]
+}
