@@ -137,15 +137,16 @@ export default class Orchestrator extends View {
       return;
     }
     this.hovered = null;
-    this.starting = false;
+    this.starting = false; // the menu's request is being read
+    this.launching = false; // a start is under way (launch())
     this.fitted = null; // the height the block was last sized to
     cx.timer.every(30000, (cx) => cx.notify()); // how long each has been in its state
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
         if (command === "new") this.openMenu();
-        else if (command === "terminal") await this.start(cx, {});
-        else if (command === "adopt") await this.start(cx, { adopt: focused()?.terminal ?? null });
+        else if (command === "terminal") await this.launch(cx, {});
+        else if (command === "adopt") await this.launch(cx, { adopt: focused()?.terminal ?? null });
         else if (command === "focus") this.visit();
         cx.notify();
       }
@@ -162,6 +163,18 @@ export default class Orchestrator extends View {
     }
   }
 
+  // Does what was asked for, one at a time whether it came from the menu or a command: a second
+  // start waits for the first, so each finds its own terminal.
+  async launch(cx, req) {
+    while (this.launching) await cx.sleep(WAIT_MS);
+    this.launching = true;
+    try {
+      await this.start(cx, req);
+    } finally {
+      this.launching = false;
+    }
+  }
+
   // Does what was asked for (the menu's REQUEST, or a command): marks the focused terminal
   // (`adopt`, its address), or starts a terminal (with an agent, given its `argv`) and marks it
   // once its pane is there.
@@ -170,13 +183,18 @@ export default class Orchestrator extends View {
       if (req.adopt) return this.mark(req.adopt, true);
       return notify({ title: "Orchestrator", body: "No terminal is focused: focus the one to use first.", level: "warning" });
     }
+    // Its terminal is the one in a pane, and a tab, that weren't there before, in the space
+    // named HOME: not one that showed up elsewhere meanwhile.
     const before = new Set(panes().map((p) => p.pane));
+    const tabsBefore = new Set(spaces().flatMap((s) => s.tabs.map((tab) => tab.id)));
+    const homeTabs = () => new Set(spaces().filter((s) => s.named && s.name === HOME).flatMap((s) => s.tabs.map((tab) => tab.id)));
     const home = spaces().find((s) => s.named && s.name === HOME);
     const what = Array.isArray(req.argv) ? { argv: req.argv } : {};
     if (home) run("tab.new", { space: home.id, ...what });
     else run("space.new", { name: HOME, ...what });
     for (let i = 0; i < TRIES; i++) {
-      const made = panes().find((p) => p.terminal && !before.has(p.pane));
+      const mine = homeTabs();
+      const made = panes().find((p) => p.terminal && !before.has(p.pane) && !tabsBefore.has(p.tab) && mine.has(p.tab));
       if (made) return this.mark(made.terminal, true);
       await cx.sleep(WAIT_MS);
     }
@@ -296,7 +314,7 @@ export default class Orchestrator extends View {
           const req = shared(REQUEST);
           setShared(REQUEST, null);
           // An old one was left by a copy that never got to it (the app quit): dropped.
-          if (req && Date.now() - (req.at ?? 0) <= STALE_MS) await this.start(cx, req);
+          if (req && Date.now() - (req.at ?? 0) <= STALE_MS) await this.launch(cx, req);
         } finally {
           this.starting = false;
         }
@@ -313,7 +331,9 @@ export default class Orchestrator extends View {
     const shut = isFolded(section, headPx);
     const rowH = rowPx(rail ? 26 : 44);
     const shown = Math.min(list.length, MOST);
-    const body = shown ? shown * rowH + (shown - 1) * GAP + rowPx(8) : rail ? 0 : rowPx(28);
+    // Open and empty, the section is still taller than its header (the rail's has only a little
+    // room under it): at its header's height it would be taken for folded, which hides its +.
+    const body = shown ? shown * rowH + (shown - 1) * GAP + rowPx(8) : rail ? rowPx(8) : rowPx(28);
     const fit = headPx + body;
     // As tall as its rows: sized when what it shows changes, not on every render.
     if (shut) this.fitted = null;

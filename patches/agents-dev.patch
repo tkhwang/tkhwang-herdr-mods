@@ -1,14 +1,15 @@
 diff --git a/main.js b/main.js
-index 4ec2d54..44f3dee 100644
+index 4ec2d54..7c83687 100644
 --- a/main.js
 +++ b/main.js
-@@ -3,7 +3,14 @@
+@@ -3,7 +3,15 @@
  
  import { View, div, image, svg } from "gpui-kit";
  import { v_flex, h_flex } from "gpui-base";
 -import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
 +import { agents, terminals, panes, focused, spaces, machines, run, exec, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr"; // exec: agent branch
-+import { sectionOf, isFolded, fold, unfold, foldMark, shares } from "./section-fold.js"; // section fold, bottom up
++// section fold: `fold` as foldSection, as render() has a `fold` of its own (a sub-agent row's).
++import { sectionOf, isFolded, fold as foldSection, unfold, foldMark, shares } from "./section-fold.js"; // section fold, bottom up
 +
 +// bottom up: the most of the room it shares with the other lists that the Agents list takes, and
 +// how long a change of that room alone (the window being resized) is left to settle before the
@@ -18,7 +19,7 @@ index 4ec2d54..44f3dee 100644
  
  function find(node, id) {
    if (node?.id === id) return node;
-@@ -14,6 +21,25 @@ function find(node, id) {
+@@ -14,6 +22,25 @@ function find(node, id) {
    return null;
  }
  
@@ -44,7 +45,7 @@ index 4ec2d54..44f3dee 100644
  // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
  const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
  
-@@ -28,17 +54,9 @@ function toggleSidebar() {
+@@ -28,17 +55,9 @@ function toggleSidebar() {
  
  const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
  
@@ -65,7 +66,7 @@ index 4ec2d54..44f3dee 100644
  const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
  // A sub-agent without a pane isn't in agents(): its raw word, error counting as
  // blocked. It's never done: it reports to its parent, and the parent's done is the news.
-@@ -50,7 +68,8 @@ const SORTS = [
+@@ -50,7 +69,8 @@ const SORTS = [
    { id: "priority", label: "Priority", icon: "clock" },
    { id: "grouped", label: "Grouped by space", icon: "layers" },
  ];
@@ -75,7 +76,7 @@ index 4ec2d54..44f3dee 100644
  const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
  const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
  
-@@ -68,6 +87,99 @@ function icon(p, size, color) {
+@@ -68,6 +88,99 @@ function icon(p, size, color) {
    return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
  }
  
@@ -175,7 +176,7 @@ index 4ec2d54..44f3dee 100644
  export default class Agents extends View {
    init(_props, cx) {
      if (props()?.sortMenu) return;
-@@ -75,7 +187,58 @@ export default class Agents extends View {
+@@ -75,7 +188,58 @@ export default class Agents extends View {
      // Each agent's last state and when it changed (ms), kept across restarts.
      this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
      this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
@@ -234,7 +235,7 @@ index 4ec2d54..44f3dee 100644
    }
  
    // Stamps agents whose state changed. Done and idle count as one: looking at a
-@@ -110,6 +273,37 @@ export default class Agents extends View {
+@@ -110,6 +274,37 @@ export default class Agents extends View {
      if (kept.length !== this.pins.length) this.setPins(kept);
    }
  
@@ -272,7 +273,7 @@ index 4ec2d54..44f3dee 100644
    since(a) {
      return this.changed[a.address]?.at ?? 0;
    }
-@@ -170,25 +364,26 @@ export default class Agents extends View {
+@@ -170,25 +365,26 @@ export default class Agents extends View {
      });
    }
  
@@ -304,7 +305,7 @@ index 4ec2d54..44f3dee 100644
          .when(Boolean(l), el => el.border_l(1.5).border_color(t.input))
          .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
        .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
-@@ -196,29 +391,54 @@ export default class Agents extends View {
+@@ -196,29 +392,60 @@ export default class Agents extends View {
        .child(this.status(t, { status: st }, compact));
    }
  
@@ -346,10 +347,16 @@ index 4ec2d54..44f3dee 100644
 +    const shut = isFolded(section, headPx);
      const sort = sortOf();
      let list = agents();
-+    const urgent = shut ? list.reduce((m, a) => (a.status !== "idle" && (RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null) : null; // section fold
      this.listed = new Map(list.map((a) => [a.address, a.status]));
      const all = terminals();
 -    const shown = focused()?.agent;
++    // section fold: the most urgent state among the agents and the agents under them, as a row's
++    // urgency counts them; idle says nothing.
++    const urgent = shut
++      ? list
++          .flatMap((a) => [a.status, ...this.tree(all, a.address).map((s) => kidStatus(s.t, this.listed))])
++          .reduce((m, st) => (st !== "idle" && (RANK[st] ?? 0) > (RANK[m] ?? 0) ? st : m), null)
++      : null;
 +    const here = focused(); // status mark
 +    const shown = here?.agent;
      const now = Date.now();
@@ -366,7 +373,7 @@ index 4ec2d54..44f3dee 100644
      const byPriority = sort.id === "priority";
      const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
      const rankOf = (a) => urgency.get(a.address);
-@@ -233,7 +453,9 @@ export default class Agents extends View {
+@@ -233,7 +460,9 @@ export default class Agents extends View {
        const subs = collapsed ? [] : this.tree(all, a.address);
        const r = row(a, i, subs);
        if (this.folded.has(a.address)) return [r];
@@ -377,7 +384,7 @@ index 4ec2d54..44f3dee 100644
      };
  
      // The fold chevron; folded, the count too, colored by the most urgent one.
-@@ -249,7 +471,7 @@ export default class Agents extends View {
+@@ -249,7 +478,7 @@ export default class Agents extends View {
          .flex()
          .items_center()
          .rounded(4)
@@ -386,7 +393,7 @@ index 4ec2d54..44f3dee 100644
          .text_color(open ? t.dim : (t[top] ?? t.dim))
          .cursor_pointer()
          .hover((s) => s.bg(t.hover).text_color(t.foreground))
-@@ -262,41 +484,171 @@ export default class Agents extends View {
+@@ -262,41 +491,171 @@ export default class Agents extends View {
          .when(!open, (el) => el.child(String(subs.length)));
      };
  
@@ -573,7 +580,7 @@ index 4ec2d54..44f3dee 100644
        const isPinned = this.pins.includes(a.address);
        const pin = div()
          .id(`pin-${a.address}`)
-@@ -318,16 +670,33 @@ export default class Agents extends View {
+@@ -318,16 +677,33 @@ export default class Agents extends View {
        // Under a space header the space goes without saying; an automatic tab number says nothing.
        // Without a space header above (priority, pinned) the row names its space.
        const full = byPriority || isPinned;
@@ -611,7 +618,7 @@ index 4ec2d54..44f3dee 100644
          .cursor_pointer()
          .hover((s) => s.bg(t.hover))
          .on_hover((on, cx) => {
-@@ -337,18 +706,28 @@ export default class Agents extends View {
+@@ -337,18 +713,28 @@ export default class Agents extends View {
          })
          .on_click(() => run("pane.focus", { pane: a.pane }))
          .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
@@ -644,7 +651,7 @@ index 4ec2d54..44f3dee 100644
          .child(this.status(t, a, byPriority && !isPinned));
      };
  
-@@ -369,12 +748,12 @@ export default class Agents extends View {
+@@ -369,12 +755,12 @@ export default class Agents extends View {
        return h_flex()
          .id(g.id)
          .px(8)
@@ -660,7 +667,7 @@ index 4ec2d54..44f3dee 100644
          .font_medium()
          .cursor_pointer()
          .hover((s) => s.text_color(t.foreground))
-@@ -389,54 +768,189 @@ export default class Agents extends View {
+@@ -389,54 +775,191 @@ export default class Agents extends View {
            .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
            .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
      };
@@ -755,6 +762,7 @@ index 4ec2d54..44f3dee 100644
 +    const chrome = 1 + rowPx(collapsed ? 28 : 41); // the line, and the header or the rail's » row
 +    const over = !shut && measured ? Math.max(0, Math.floor(this.blockH - chrome - this.rowsH)) : 0;
 +    const weights = `${mine}/${others}`;
++    if (shut) ++this.fitGen; // a fit still waiting is for the list as it was open: not done
 +    if (weights !== this.weights) {
 +      this.weights = weights;
 +      cx.timer.after(SETTLE_MS, (cx) => cx.notify()); // for when the new weights leave the height as it was
@@ -769,7 +777,8 @@ index 4ec2d54..44f3dee 100644
 +        const weight = (others * want) / (room - want);
 +        if (Math.abs(this.blockH - want) > 1)
 +          cx.timer.after(rowsChanged ? 0 : SETTLE_MS, () => {
-+            if (gen !== this.fitGen) return;
++            // A later change took its place, or the list was folded since (before a render).
++            if (gen !== this.fitGen || isFolded(sectionOf("agents-dev"), headPx)) return;
 +            this.fitWeight = weight;
 +            run("layout.resize", { id: section.id, weight });
 +          });
@@ -811,7 +820,7 @@ index 4ec2d54..44f3dee 100644
 +            .child(h_flex().id("ag-fold").gap(4).items_center().text_size(fs(11.5)).font_medium().text_color(t.dim) // section fold
 +              .when(Boolean(section), (el) => el.cursor_pointer().hover((s) => s.text_color(t.foreground))
 +                .tooltip(shut ? "Show the agents" : "Fold")
-+                .on_click(() => (shut ? open() : fold(section, headPx))))
++                .on_click(() => (shut ? open() : foldSection(section, headPx))))
 +              .child("Agents")
 +              .when(Boolean(section), (el) => el.child(foldMark(!shut))))
 +            .when(shut, (el) => el.child(h_flex().flex_none().gap(6).items_center() // section fold
