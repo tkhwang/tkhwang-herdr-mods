@@ -16,8 +16,10 @@
 
 | 자리 | 생기는 것 |
 | --- | --- |
+| **Orchestrator 목록**<br>`tkhwang-orchestrator` | Spaces 위의 첫 목록: 일을 시키고 챙기는 터미널들. `+` 로 터미널이나 설치된 agent 를 시작하거나 focus 된 터미널을 넣고, 행을 누르면 그리로 간다 |
 | **Spaces 목록**<br>`better-spaces` | space 마다 branch, PR 상태, dev server 포트, 중첩된 worktree, 저장소나 task 폴더 이름을 딴 workbranch task, 그리고 space 마다 상태 표시 하나: ▶ 일하는 중, ❚❚ 나를 기다림, ■ 끝남 |
 | **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들. 행마다 agent 색 칸의 아이콘과 agent 가 하는 일 (없으면 그 종류), branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
+| **목록의 자리와 접기**<br>Orchestrator, Spaces, Agents | Orchestrator 는 맨 위에, Agents 는 바닥에 붙어 각각 자기 행만큼의 높이를 차지하고 (Agents 는 위로 자란다), 그 사이는 Spaces 가 쓴다. 목록 이름 (뒤에 chevron) 을 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다; 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남는다 |
 | **탭 바**<br>`better-tabs` | 여러 줄로 넘어가고 끌어서 순서를 바꾸는 탭, 그 뒤로 `+`, 창 전환, 그리고 함께 끌 수 있고 ⋮ 메뉴에 넣어 둘 수 있는 **Files**, **Changes**, **Git** 버튼 |
 | **창 전환**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: 보이는 탭의 main 창 하나만, 옆에 창 하나와 함께, 또는 옆에 위아래로 쌓은 창 둘과 함께 |
 | **사이드 패널**<br>`file-icons`, `better-changes`, `git-graph` | Files, Changes, Git 이 한 폴더를 보인다: 탭의 main 창의 폴더나 위쪽 배너에서 고른 폴더이고, focus 가 바뀌어도 따라가지 않는다; 배너에는 프로젝트, 그 아래 `repo │ branch` 와 git 상태 |
@@ -61,8 +63,8 @@ cd tkhwang-herdr-mods
 | `upstream/<mod>/` | **남의 것** · `sources.json` 이 고정한 commit 에서 원본이 배포한 그대로의 mod; 손으로 고치지 않는다 |
 | `upstream/<mod>.extra/` | **남의 것** · 다른 저장소에서 그 mod 로 가져온 파일 하나하나 (filipores/herdr-spaces-status 의 `navigation.js`; file-icons 의 `lookup.js` 와 `icons.js`) |
 | `patches/<mod>.patch` | **내 것** · 그 mod 에서 내가 바꾼 모든 것, upstream 에 대한 diff 하나로 |
-| `own/shared/` | **내 것** · 여러 mod 가 같은 사본을 가지는 파일: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `play.svg`, `pause.svg`, `stop.svg` |
-| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font` |
+| `own/shared/` | **내 것** · 여러 mod 가 같은 사본을 가지는 파일: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `section-fold.js`, `play.svg`, `pause.svg`, `stop.svg` |
+| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator` |
 | `config/` | **내 것** · `layouts/tkhwang-herdr.json`, `settings.json`, `keys.json`; 각 mod 의 `settings` 를 담은 `mod-settings.json` (아래) |
 | `licenses/<source>/` | **남의 것** · 각 원본의 `LICENSE` 와 `NOTICE`, 고정한 commit 에서 배포된 그대로; 한 원본의 mod 들이 서로 다른 commit 에 고정된 동안은 그 옆에 `NOTICE-<commit>` |
 | `sources.json` | 각 mod 가 어디서 오는지: 저장소, 경로, commit (과 tag), 라이선스, 추가 파일, 공유 파일 |
@@ -148,7 +150,7 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 <details>
 <summary><b><code>config/layouts/tkhwang-herdr.json</code></b> · 창</summary>
 
-기본으로 들어 있는 `main` layout 의 복제본이다. spaces block 은 `better-spaces`, agents block 은 `agents-dev`, Files block 은 `file-icons`, Changes 자리는 `better-changes`, 탭 바는 `better-tabs` (그 Files, Changes, Git 버튼은 block 의 `props` 에), 아래쪽의 0px `view-mode` block 은 `tkhwang-view-mode`, 0px `panel-font` block 은 `tkhwang-panel-font` (copy-on-select 의 것 옆) 를 가리킨다. 사이드 패널 (`panel-body`) 에는 `git-graph` 를 위한 세 번째 block `graph` 가 있고, `work` 열은 `tkhwang-update` 를 위한 block `mods-update` 를 아래쪽 가운데에 띄운다. 테마는 Catppuccin 이다: 다크 모드는 `herdr-catppuccin` (Mocha), 라이트 모드는 `herdr-catppuccin-latte`.
+기본으로 들어 있는 `main` layout 의 복제본이다. 사이드바의 목록들 (`sidebar-lists`) 맨 위에 `tkhwang-orchestrator` 를 가리키는 block `orchestrator` 가 있고, 세 목록 block 의 `min` 은 20 이라 머리줄 높이까지 접힌다 (아래 `section-fold.js`). 목록들은 스스로 크기를 정하므로 (Orchestrator 와 Agents 는 자기 행만큼, Spaces 는 나머지) `sidebar-lists` 는 `resizable: false` 다: 그 경계는 끌지 않는다. spaces block 은 `better-spaces`, agents block 은 `agents-dev`, Files block 은 `file-icons`, Changes 자리는 `better-changes`, 탭 바는 `better-tabs` (그 Files, Changes, Git 버튼은 block 의 `props` 에), 아래쪽의 0px `view-mode` block 은 `tkhwang-view-mode`, 0px `panel-font` block 은 `tkhwang-panel-font` (copy-on-select 의 것 옆) 를 가리킨다. 사이드 패널 (`panel-body`) 에는 `git-graph` 를 위한 세 번째 block `graph` 가 있고, `work` 열은 `tkhwang-update` 를 위한 block `mods-update` 를 아래쪽 가운데에 띄운다. 테마는 Catppuccin 이다: 다크 모드는 `herdr-catppuccin` (Mocha), 라이트 모드는 `herdr-catppuccin-latte`.
 
 </details>
 
@@ -257,6 +259,25 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 
 </details>
 
+<details>
+<summary><b><code>own/mods/tkhwang-orchestrator</code>, <code>own/shared/section-fold.js</code></b> · Orchestrator 목록, 그리고 사이드바 목록 접기</summary>
+
+**표시:** `section fold`. `better-spaces` 와 `agents-dev` 에 있다
+
+사이드바의 첫 목록이다. Spaces 는 일이 있는 곳, Agents 는 일하는 agent 이고, orchestrator 는 그 일을 시키고 챙기는 터미널이다: 이야기를 나누는 coding agent 가 그 안에서 돈다. 지금은 다른 터미널과 똑같은 터미널이고, 목록이 더 하는 일은 아직 정하지 않았다.
+
+터미널은 hc label `orchestrator` 를 가진 동안 orchestrator 다. herdr-core 가 label 을 터미널과 함께 두므로 다시 시작해도 남고, 다른 프로그램도 `hc ls --label orchestrator=1` 로 그것들을 찾는다 (`hc label <터미널> orchestrator=1` 로 달고 `orchestrator=` 로 뗀다). 행은 Agents 목록의 행처럼 그린다: agent 색 칸의 아이콘, agent 가 하는 일 (pane 이름, 없으면 agent 가 정한 제목, 없으면 그 종류), 그 아래 흐린 줄에 있는 곳 (space 와 branch), 그 상태가 된 뒤 지난 시간, 오른쪽 끝의 상태 표시 (`play.svg`, `pause.svg`, `stop.svg`, Spaces, Agents 목록과 같은 파일). 누르면 그 터미널로 가고, 행에 마우스를 올리면 뜨는 핀을 누르면 label 만 뗀다: 터미널은 있던 곳에서 계속 돈다.
+
+`+` 는 메뉴를 연다: **Terminal**, 설치된 agent 들 (Herdr 의 `+` 메뉴와 같은 `knownAgents()`), **Use the focused terminal**. 앞의 둘은 `orchestrator` 라는 이름의 space 의 새 탭에서 시작하고 (그 space 가 없으면 focus 된 터미널의 폴더에 만든다), 새 pane 이 생기면 그 터미널에 label 을 단다. 마지막 것은 focus 된 터미널을 있던 자리에 둔 채 label 만 단다. 메뉴는 누르는 순간 닫히는 popup (같은 mod, props `{ menu: true }`) 이라, 고른 것을 shared `tkhwang-orchestrator.request` 에 남기기만 하고 사이드바의 사본이 실행한다.
+
+같은 일을 이름으로도 시킨다. command palette 의 **Orchestrator** 묶음 (`mod.json` 의 `palette`) 이나 `keys.json` 의 키로: `tkhwang-orchestrator.new` (메뉴), `.terminal` (터미널 시작), `.adopt` (focus 된 터미널을 넣기), `.focus` (orchestrator 로 가기: orchestrator 에 있으면 다음 것으로, 다른 곳에 있으면 나를 가장 기다리는 것으로). 묶인 키는 없고, 사이드바가 보이는 동안에만 듣는다.
+
+목록은 자기 행만큼의 높이다 (4 행까지, 그 뒤로는 scroll): 행이 바뀌면 자기 layout block (`orchestrator`) 의 크기를 `layout.resize` 로 맞춘다. 실행하는 프로그램은 `hc label` 하나이고, 네트워크에 닿지 않는다. orchestrator 의 space 와 agent 는 Spaces 와 Agents 목록에도 그대로 보인다.
+
+`own/shared/section-fold.js` 는 세 목록 (Orchestrator, Spaces, Agents) 을 접는 도구이고, `sync.sh` 가 `tkhwang-orchestrator`, `better-spaces`, `agents-dev` 에 복사한다. 목록 이름 뒤에 chevron 이 붙는다 (펴져 있으면 아래, 접혀 있으면 오른쪽): 이름을 누르면 목록이 머리줄만 남게 접히고, 다시 누르면 펴진다. 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남고 (Agents 는 agent 수도), 좁은 rail 에서는 chevron 과 그 표시만 남는다. 접힘은 따로 둔 값이 아니다: layout block 이 px 크기이고 머리줄보다 높지 않으면 접힌 것이다 (`isFolded`). `fold()` 가 `layout.resize {id, px}` 로 그렇게 만들고, Herdr 가 그 크기를 layout 의 다른 클릭과 함께 보관하므로 다시 시작해도 접혀 있으며, 비운 자리는 펴진 목록이 가진다. 접기 전의 크기는 shared `sidebar.unfolded` (`{ block id: { px } | { weight } }`) 에 두고 `unfold()` 가 그리로 돌아간다. 그래서 layout 은 block 이 머리줄 높이까지 줄어들게 해야 한다: 세 block 의 `min` 이 20 이다. `shares()` 는 목록이 자기 column 의 자리를 다른 목록과 어떻게 나누는지 알려 준다 (자기 weight 와 weight 크기인 다른 목록들의 weight 합): Agents 목록의 `bottom up` 이 쓴다.
+
+</details>
+
 ### Herdr 자체 mod, 고친 것
 
 `kind: herdr`: `upstream/<mod>/` 는 복제한 버전의 기본 mod, `patches/<mod>.patch` 는 내 변경이다.
@@ -264,7 +285,7 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 <details>
 <summary><b><code>agents-dev</code></b> · Agents 목록 · Herdr 의 <code>agents</code> 0.1.11 복제본</summary>
 
-**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`
+**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `section fold`, `bottom up`
 
 "Grouped by space" 머리줄에 space 의 색 이니셜 (Spaces 목록이 그리는 것처럼; `space initials` 표시), 굵은 이름, 구분선을 두고, ahead, behind, PR 은 두지 않는다 (space 의 git 상태는 Spaces 목록이, 누가 어디서 일하는지는 Agents 목록이 보인다); patch 는 `space headers` 표시. 정렬을 고르기 전에는 space 로 묶는다 (기본값은 space 머리줄이 없는 Priority); 고른 것은 이 저장소가 아니라 앱이 기억한다. space 머리줄을 누르면 agent 들을 접는 대신 Spaces 목록의 행처럼 그 space 를 고른다: space 의 agent 들은 늘 보인다 (`space select` 표시). Priority 의 section 머리줄은 여전히 접히고, agent 의 chevron 도 그 sub-terminal 을 접는다.
 
@@ -283,6 +304,10 @@ agent 행은 모두 같은 방식으로 읽힌다 (`agent name` 표시): agent �
 행의 아이콘은 그 agent 의 색 칸 위에 놓인다 (`agent color` 표시; `main.js` 위쪽의 `BRAND`): Claude Code 의 주황과 Codex 의 파랑은 아이콘 자체의 색이고, 표에 없는 agent (마크가 검정이나 흰색인 Grok) 는 글자색, 곧 회색 칸이다. 색은 칸에만 있다 (옅은 바탕과 테두리): 행의 배경과 오른쪽 끝의 표시는 여전히 상태의 것이고, 거기서 주황은 나를 기다림, 파랑은 일하는 중이다. Herdr 의 program 표는 모든 agent 에 같은 어두운 칸을 주므로 색은 여기에 둔다; 터미널의 테두리로는 보일 수 없다. layout 이 모든 pane 을 같은 테두리로 그리기 때문이다.
 
 layout 의 `agents` block props 가 Spaces 목록과 같은 방식으로 목록의 크기를 정하고, 글꼴은 인터페이스 글꼴이다 (`sidebar size` 표시; `main.js` 맨 위의 `fs` 와 `rowPx`): `font_size` 는 기본 목록을 그리는 13 px 자리에 들어가고 모든 글자 크기가 그에 따라 바뀐다 (여기는 12), `row_scale` 은 모든 행과 머리줄의 높이에 곱한다 (여기는 0.85). 둘이 없으면 인터페이스 글자 크기를 따르지 않는 기본 크기를 지킨다. 자기 props 를 가진 overlay 인 정렬 메뉴도 기본 크기를 지킨다.
+
+목록 이름 **Agents** 를 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다 (`section fold` 표시; 위 `section-fold.js`): 접힌 머리줄에는 agent 수와 그중 가장 급한 상태 표시가 남고, 정렬 버튼은 빠진다. 머리줄이 없는 좁은 rail 에서는 chevron 과 그 표시가 한 행으로 남는다.
+
+목록은 사이드바 바닥에 붙어 있고 위로 자란다 (`bottom up` 표시): block 은 머리줄과 행만큼의 높이이고, 나머지 자리는 Spaces 목록이 쓴다. block 은 weight 크기로 남고, mod 가 그 높이가 되는 weight 를 `layout.resize` 로 정한다. 그 높이는 weight 크기인 목록들이 나누는 자리의 60 % 까지이고 (`MOST`), 넘으면 목록이 scroll 된다; 그 자리는 block 자신의 높이와 weight 들에서 계산한다 (`section-fold.js` 의 `shares()`; mod 는 column 의 높이를 받지 못한다). 행이나 그 자리가 바뀔 때 다시 맞추고, 창 크기를 바꾸는 동안처럼 자리만 바뀔 때는 멈춘 뒤 (150 ms, `SETTLE_MS`) 에 맞춘다. 자리를 나눌 다른 목록이 없으면 (Spaces 를 접었을 때) block 이 그 자리를 다 가지고, 행은 그래도 바닥에 놓인다: 행 위에 남는 높이만큼의 빈 칸을 둔다.
 
 </details>
 
@@ -343,7 +368,7 @@ patch 가 있는 `kind: oss`.
 <details>
 <summary><b><code>better-spaces</code></b> · Spaces 목록 · <a href="https://github.com/munza/herdr-mods/tree/main/better-spaces">munza/herdr-mods</a> 의 <code>77d94f7</code>, patch 있음</summary>
 
-**표시:** `dev ports`, `space colors`, `status mark`, `current highlight`, `wrapper repos`, `sidebar size`
+**표시:** `dev ports`, `space colors`, `status mark`, `current highlight`, `wrapper repos`, `sidebar size`, `section fold`
 
 [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-spaces) 의 `77d94f7` (space 행에 오른쪽 정렬한 branch, 중첩된 worktree, `gh` 에서 읽는 PR 상태) 을 spaces block 에 둔다. 같은 `dev ports` 줄을 patch 로 더하고 (`ports.js` 와 `dev ports` 표시 줄들), `updateColors` 는 시작한 뒤 shared `space.colors` 를 2초까지 기다린다 (`space colors` 표시): 그러지 않으면 첫 tick 이 모든 space 의 색을 다시 칠했다. `git`, `hc`, `gh` 를 실행한다 (GitHub 에는 로컬 `gh` 로그인으로). 첫 터미널이 workbranch task 폴더 (저장소가 아니다: 담은 저장소들 옆에 `.workbranch.task` 파일이 있는 폴더로, 예를 들어 `feature-login-task-a/backend` 와 `feature-login-task-a/frontend` 의 것. 그 파일보다 먼저 만든 task 면 프로젝트의 `.workbranch.config` 바로 아래 `_base` 가 아닌 저장소 폴더) 나 그 바로 안의 저장소에 있는 space 는 행의 너비를 다 쓰고 (이름 옆에 아무것도 없다) 그 아래에 흐린 줄 하나를 둔다. 저장소 하나짜리 task 는 그 저장소 이름 (`tkhwang-herdr-mods`) 으로 부르고, 그 줄에 저장소의 branch (`feat/update-1105-part2`), ahead, behind 를 보인다: 저장소 먼저, 그다음 어느 task 인지 말해 주는 branch. 여러 저장소 task 는 task 폴더 이름 (`feature-login-task-a`) 으로 부른다. 그 저장소들은 어느 task 에서나 같기 때문이다. 그 줄에는 프로젝트 (`.workbranch.config` 의 `PROJECT_NAME`) 와, 할 말이 있는 저장소만 이름으로 보인다: task 의 것이 아닌 branch, ahead, behind. 저장소 하나의 branch 는 초록이고 (Agents 목록처럼 `branch color` 표시), task 의 것이 아닌 branch 는 둘 다에서 노랑이다: task 파일의 `REPO_BRANCH`, 없으면 폴더 이름의 `-` 를 `/` 로 읽은 것. workbranch 가 폴더 이름을 그렇게 짓는다. 모든 저장소의 branch 는 그 줄의 툴팁에, 프로젝트, task, 폴더는 이름의 툴팁에 있다. 사람이 이름을 붙인 space 는 그 이름을 지키고, 저장소 하나의 branch 앞에 저장소 이름을 붙인다. task 들은 Agents 목록을 위해 shared `better-spaces.wrappers` 로 알린다 (`wrapper repos` 표시; `TASK_INFO`, task 확인 뒤의 `better-changes` 저장소 loop, 저장소 6개까지, 창이 활성인 동안 15초마다와 space 에서 명령이 끝난 뒤에 읽는다). task 폴더에는 PR 상태가 없다.
 
@@ -354,6 +379,8 @@ space 의 avatar 는 이름의 첫 단어와 마지막 단어의 첫 글자를 �
 활성 space 행에는 글자색의 옅은 색 (18 %, hover 의 10 % 보다 강하고, 라이트 테마에서도 보인다), 굵은 이름, 왼쪽 가장자리의 글자색 3 px 막대가 있다 (`current highlight` 표시; `currentBar`). 그래서 배경이 무엇이든 지금 어디 있는지 한눈에 읽힌다; 그 agent 가 나를 기다리거나 일하는 중이면 대신 더 짙은 주황이나 working 파랑이다. 행 사이는 3 px 떨어져 있어서, 배경이 있는 두 행이 한 덩어리가 아니라 둘로 읽힌다. 그래서 테마의 working 파랑은 일하는 중만 뜻한다: 전에는 현재 행의 cyan 이 가장 큰 파란 면적이라 일하는 중 표시를 묻었다.
 
 layout 의 `spaces` block props 가 목록의 크기를 정하고, 글꼴은 인터페이스 글꼴이다 (`sidebar size` 표시; `typography.js` 의 `em` 과 `rowPx`): `font_size` 는 모든 글자 크기의 기준 px (여기는 12; 없으면 인터페이스 글자 크기), `row_scale` 은 모든 행 높이에 곱한다 (여기는 0.85; 없으면 1: space 행 30 px, worktree 행 28 px, 그 PR, task, 포트 줄). 아이콘과 avatar 는 크기를 지킨다.
+
+목록 이름 **Spaces** 를 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다 (`section fold` 표시; 위 `section-fold.js`): 접힌 머리줄에는 space 들 중 가장 급한 상태 표시 (`statusMark`) 와 `+` 가 남고, 좁은 rail 에서는 chevron 과 그 표시만 남는다.
 
 </details>
 

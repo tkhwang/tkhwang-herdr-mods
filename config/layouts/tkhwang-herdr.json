@@ -28,7 +28,23 @@
             {
               "id": "sidebar-lists",
               "type": "column",
+              "resizable": false,
               "children": [
+                {
+                  "id": "orchestrator",
+                  "type": "block",
+                  "content": {
+                    "mod": "tkhwang-orchestrator",
+                    "props": {
+                      "font_size": 12,
+                      "row_scale": 0.85
+                    }
+                  },
+                  "size": {
+                    "px": 51
+                  },
+                  "min": 20
+                },
                 {
                   "id": "spaces",
                   "type": "block",
@@ -42,7 +58,7 @@
                   "size": {
                     "weight": 1
                   },
-                  "min": 90
+                  "min": 20
                 },
                 {
                   "id": "agents",
@@ -57,7 +73,7 @@
                   "size": {
                     "weight": 1
                   },
-                  "min": 90
+                  "min": 20
                 }
               ]
             },
