@@ -166,6 +166,25 @@
       },
       "license": null
     },
+    "file-editor": {
+      "kind": "oss",
+      "upstream": {
+        "repo": "stefanoginella/herdr-powertools",
+        "commit": "304c7c7d6f9b4fb9772396ab18140cfa9ca62032",
+        "path": "packages/file-editor/mods/file-editor"
+      },
+      "license": "herdr-powertools"
+    },
+    "editor-links": {
+      "kind": "oss",
+      "upstream": {
+        "repo": "stefanoginella/herdr-powertools",
+        "commit": "304c7c7d6f9b4fb9772396ab18140cfa9ca62032",
+        "path": "packages/file-editor/mods/editor-links"
+      },
+      "license": "herdr-powertools",
+      "shared": ["markdown.js"]
+    },
     "tkhwang-view-mode": {
       "kind": "own"
     },

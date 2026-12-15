@@ -1,7 +1,8 @@
 // markdown tab: a file opens in a tkhwang-markdown pane in a tab of its own (the file tab), with
 // View | Diff | Edit in its header, one per space and reused in place like the Changes diff tab.
 // Files (file-icons) opens any file there on a click, on View (file tab); Changes (better-changes) a
-// Markdown file, on Diff; the fallback tab bar (tabs-dev) a Markdown file from its Markdown icon.
+// Markdown file, on Diff; the fallback tab bar (tabs-dev) a Markdown file from its Markdown icon;
+// editor-links a Markdown file Cmd-clicked in a terminal, on View (every other file goes to file-editor).
 // files-dev, file-icons and better-changes also ask which tab it is, so they keep showing the folder
 // it was opened from while it is the shown tab. The same file lives in all these mod folders: keep
 // the copies the same.
@@ -63,8 +64,14 @@ export function showMarkdown({ file, on = null, cwd = null, mode = null, icon = 
     run("tab.select", { id: live.tab });
     return;
   }
-  // A click while the last tab.new is still landing would open a second tab.
-  if (old?.pending && Date.now() - old.pending < OPEN_TIMEOUT_MS) return;
+  // A click while the last tab.new is still landing would open a second tab: it goes to the tab
+  // being opened instead, which shows the latest file asked (its pane reads its slot when it starts
+  // and after), and is named after it once it is there.
+  if (old?.pending && Date.now() - old.pending < OPEN_TIMEOUT_MS) {
+    setShared(TABS, { ...entries(), [space.id]: { ...old, cwd: cwd ?? old.cwd, on } });
+    setShared(SHOW, shows(old.slot, show));
+    return;
+  }
   const slot = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const before = new Set(panes().map((p) => p.pane));
   setShared(TABS, { ...entries(), [space.id]: { slot, cwd, on, pending: Date.now() } });
@@ -81,7 +88,9 @@ export function showMarkdown({ file, on = null, cwd = null, mode = null, icon = 
     const current = entries()[space.id];
     if (current?.slot !== slot) return;
     if (!pane) return void setShared(TABS, { ...entries(), [space.id]: { ...current, pending: null } });
-    setShared(TABS, { ...entries(), [space.id]: { tab: pane.tab, slot, cwd, on, pending: null } });
+    setShared(TABS, { ...entries(), [space.id]: { ...current, tab: pane.tab, pending: null } });
+    const latest = (shared(SHOW) ?? {})[slot]?.file;
+    if (latest && latest !== file) run("tab.rename", { id: pane.tab, name: latest.split(/[\\/]/).pop() });
     cx.notify();
   });
 }

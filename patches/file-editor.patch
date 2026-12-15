@@ -1,0 +1,104 @@
+diff --git a/edit.js b/edit.js
+index fda72ca..9a02898 100644
+--- a/edit.js
++++ b/edit.js
+@@ -361,10 +361,17 @@ export function previewHighlights(blocks, matches, active, limit, links) {
+   return byBlock;
+ }
+ 
+-// What takes the place of the match `found` (its text): `$1` and `$&` count in a regular expression only.
+-export function replacement(found, query, o, to) {
++// What takes the place of the match `at` ({ start, end }) in `text`: `$1` and `$&` count in a regular expression only.
++// keep context: the pattern runs again at the match's place in the whole text, not on the match
++// alone, so a lookbehind or lookahead still sees what is around it.
++export function replacement(text, at, query, o, to) {
+   if (!o.regex) return to;
+-  try { return found.replace(pattern(query, o, "m"), to); } catch { return to; }
++  try {
++    const re = pattern(query, o, "my");
++    re.lastIndex = at.start;
++    const out = text.replace(re, to);
++    return out.slice(at.start, out.length - (text.length - at.end));
++  } catch { return to; }
+ }
+ 
+ // The text with every match replaced: { text, count }.
+@@ -373,7 +380,7 @@ export function replaceAll(text, query, o, to) {
+   if (!matches.length) return { text, count: 0 };
+   let out = "", from = 0;
+   for (const m of matches) {
+-    out += text.slice(from, m.start) + replacement(text.slice(m.start, m.end), query, o, to);
++    out += text.slice(from, m.start) + replacement(text, m, query, o, to); // keep context
+     from = m.end;
+   }
+   return { text: out + text.slice(from), count: matches.length };
+diff --git a/main.js b/main.js
+index 957d1d3..61ffa85 100644
+--- a/main.js
++++ b/main.js
+@@ -68,6 +68,8 @@ const SEARCH = "project-search", ASK = "project-search.toggle-ask";
+ const FRESH = 10000;
+ // More text than this is shown cut short, and read-only.
+ const MOST = 400000;
++// utf-8 refresh: why a file from another machine whose text isn't UTF-8 is read-only.
++const NOT_UTF8 = "Read-only: the file is not plain UTF-8 text";
+ // How often the file shown is read again, to notice a change made elsewhere (an agent, git),
+ // and how often the timer asks whether that is due: coming back to Herdr reads at the next tick.
+ const LOOK_EVERY = 5000, LOOK_TICK = 1000;
+@@ -419,7 +421,7 @@ export default class FileEditor extends View {
+         // From another machine the text comes decoded leniently: bytes that are not UTF-8 would
+         // be saved back as something else.
+         d.readonly = long ? "Read-only: the file is too large to edit here"
+-          : d.on && text?.includes("\ufffd") ? "Read-only: the file is not plain UTF-8 text" : null;
++          : d.on && text?.includes("\ufffd") ? NOT_UTF8 : null; // utf-8 refresh
+         const shown = draft ?? (long ? text.slice(0, MOST) + "\n… (cut short)" : text);
+         d.base = draft !== null ? o.base ?? null : text;
+         d.text = d.prev = shown;
+@@ -534,6 +536,9 @@ export default class FileEditor extends View {
+           return;
+         }
+         if (text === d.base || text.includes("\0") || text.length > MOST) return;
++        // utf-8 refresh: text read again from another machine is decoded as leniently as the first
++        // read, so a file rewritten in another encoding goes read-only, as it would have opened.
++        if (d.on && text.includes("\ufffd")) d.readonly = NOT_UTF8;
+         if (d.dirty && d.text !== text) { d.notice = "changed"; d.disk = text; }
+         else {
+           this.take(d, text, cx);
+@@ -1255,7 +1260,7 @@ export default class FileEditor extends View {
+     if (!d || !f.matches.length) return;
+     const sel = d.state.selected_range(), m = f.matches.find(m => same(m, sel));
+     if (!m) return this.step(1, side);
+-    const insert = edit.replacement(d.text.slice(m.start, m.end), side.query.value(), f, side.to.value());
++    const insert = edit.replacement(d.text, m, side.query.value(), f, side.to.value()); // keep context
+     const at = m.start + insert.length;
+     this.apply(d, { range: m, insert, select: { start: at, end: at } });
+     this.search(false, side);
+diff --git b/replace.test.mjs b/replace.test.mjs
+new file mode 100644
+index 0000000..14b48e2
+--- /dev/null
++++ b/replace.test.mjs
+@@ -0,0 +1,23 @@
++// keep context: a regular-expression replacement sees the text around its match.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { find, replacement, replaceAll } from "./edit.js";
++
++const rx = { regex: true, cs: true };
++
++test("a lookbehind match is replaced, one at a time and all at once", () => {
++  const text = "foobar bar foobar";
++  const { matches } = find(text, "(?<=foo)bar", rx);
++  assert.equal(matches.length, 2);
++  assert.equal(replacement(text, matches[0], "(?<=foo)bar", rx, "NEW"), "NEW");
++  assert.deepEqual(replaceAll(text, "(?<=foo)bar", rx, "NEW"), { text: "fooNEW bar fooNEW", count: 2 });
++});
++
++test("a lookahead and captures still expand", () => {
++  assert.deepEqual(replaceAll("a1 b2 c", "(\\w)(?=\\d)", rx, "<$1>"), { text: "<a>1 <b>2 c", count: 2 });
++  assert.deepEqual(replaceAll("x-y", "(\\w)-(\\w)", rx, "$2-$1"), { text: "y-x", count: 1 });
++});
++
++test("plain text is put in as typed", () => {
++  assert.deepEqual(replaceAll("a.b a.b", "a.b", { regex: false, cs: true }, "$&!"), { text: "$&! $&!", count: 2 });
++});
