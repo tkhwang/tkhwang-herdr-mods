@@ -1,6 +1,7 @@
 {
   "id": "r40df0346b95bf0c2b396a4d4f1820a77",
   "type": "column",
+  "link_handlers": ["editor-links"],
   "children": [
     {
       "id": "root",

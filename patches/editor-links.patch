@@ -1,0 +1,41 @@
+diff --git a/link.js b/link.js
+index 4f83e79..53e9e07 100644
+--- a/link.js
++++ b/link.js
+@@ -12,6 +12,7 @@
+ // shared `file-editor.open`, then the tab's editor pane focused, or one split in beside the pane
+ // that was clicked.
+ import { panes, setShared, run, exec } from "herdr";
++import { MARKDOWN, showMarkdown } from "./markdown.js"; // markdown tab
+ 
+ const EDITOR = "file-editor";
+ const BINARY = /\.(psd|sketch|fig|zip|gz|tgz|bz2|xz|zst|7z|rar|dmg|pkg|iso|exe|dll|so|dylib|a|o|class|jar|wasm|pyc|woff2?|ttf|otf|eot|mp3|mp4|m4a|mov|avi|mkv|webm|wav|flac|ogg|sqlite3?|db)$/i;
+@@ -24,6 +25,17 @@ const RANGE = /:(\d+)-L?\d+$/;
+ const PLACE = /(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)):?$/;
+ const CHECK_FOR = 5000;
+ 
++// markdown tab: a Markdown file goes to the file tab (tkhwang-markdown), as a click in Files does,
++// so one file isn't open in two editors. showMarkdown waits for a new tab with cx.spawn and
++// cx.sleep; a link handler has no cx, so these stand in, sleeping with `sleep`, and the handler
++// waits for that task, so the new tab is recorded before it answers.
++async function openMarkdown(file, on, cwd) {
++  let task = null;
++  const cx = { spawn: (f) => { task = f({ sleep: (ms) => exec("sleep", [String(ms / 1000)]).catch(() => null), notify() {} }); } };
++  showMarkdown({ file, on, cwd, mode: "view" }, cx);
++  await task;
++}
++
+ const count = (n) => (Number(n) > 0 ? Number(n) : null);
+ 
+ // The line and column the clicked text ends with (1-based), or nulls, and the text without them.
+@@ -67,6 +79,10 @@ export async function handleLink({ link, source }) {
+   } catch {
+     return "pass";
+   }
++  if (MARKDOWN.test(path)) { // markdown tab
++    await openMarkdown(path, on, source.cwd ?? null);
++    return "handled";
++  }
+   const tab = source.tab, here = panes().filter((p) => p.tab === tab);
+   const editor = here.find((p) => p.mod === EDITOR);
+   const beside = here.find((p) => p.pane === source.pane) ?? here[0];

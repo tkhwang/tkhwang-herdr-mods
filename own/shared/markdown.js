@@ -1,7 +1,8 @@
 // markdown tab: a file opens in a tkhwang-markdown pane in a tab of its own (the file tab), with
 // View | Diff | Edit in its header, one per space and reused in place like the Changes diff tab.
 // Files (file-icons) opens any file there on a click, on View (file tab); Changes (better-changes) a
-// Markdown file, on Diff; the fallback tab bar (tabs-dev) a Markdown file from its Markdown icon.
+// Markdown file, on Diff; the fallback tab bar (tabs-dev) a Markdown file from its Markdown icon;
+// editor-links a Markdown file Cmd-clicked in a terminal, on View (every other file goes to file-editor).
 // files-dev, file-icons and better-changes also ask which tab it is, so they keep showing the folder
 // it was opened from while it is the shown tab. The same file lives in all these mod folders: keep
 // the copies the same.
