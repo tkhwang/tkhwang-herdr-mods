@@ -64,8 +64,14 @@ export function showMarkdown({ file, on = null, cwd = null, mode = null, icon = 
     run("tab.select", { id: live.tab });
     return;
   }
-  // A click while the last tab.new is still landing would open a second tab.
-  if (old?.pending && Date.now() - old.pending < OPEN_TIMEOUT_MS) return;
+  // A click while the last tab.new is still landing would open a second tab: it goes to the tab
+  // being opened instead, which shows the latest file asked (its pane reads its slot when it starts
+  // and after), and is named after it once it is there.
+  if (old?.pending && Date.now() - old.pending < OPEN_TIMEOUT_MS) {
+    setShared(TABS, { ...entries(), [space.id]: { ...old, cwd: cwd ?? old.cwd, on } });
+    setShared(SHOW, shows(old.slot, show));
+    return;
+  }
   const slot = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const before = new Set(panes().map((p) => p.pane));
   setShared(TABS, { ...entries(), [space.id]: { slot, cwd, on, pending: Date.now() } });
@@ -82,7 +88,9 @@ export function showMarkdown({ file, on = null, cwd = null, mode = null, icon = 
     const current = entries()[space.id];
     if (current?.slot !== slot) return;
     if (!pane) return void setShared(TABS, { ...entries(), [space.id]: { ...current, pending: null } });
-    setShared(TABS, { ...entries(), [space.id]: { tab: pane.tab, slot, cwd, on, pending: null } });
+    setShared(TABS, { ...entries(), [space.id]: { ...current, tab: pane.tab, pending: null } });
+    const latest = (shared(SHOW) ?? {})[slot]?.file;
+    if (latest && latest !== file) run("tab.rename", { id: pane.tab, name: latest.split(/[\\/]/).pop() });
     cx.notify();
   });
 }
