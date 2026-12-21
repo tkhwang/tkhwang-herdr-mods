@@ -20,7 +20,7 @@
         "path": "defaults/mods/agents"
       },
       "license": "herdr",
-      "shared": ["play.svg", "pause.svg", "stop.svg", "section-fold.js"]
+      "shared": ["ports.js", "play.svg", "pause.svg", "stop.svg", "section-fold.js"]
     },
     "changes-dev": {
       "kind": "herdr",
