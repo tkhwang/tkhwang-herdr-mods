@@ -20,15 +20,19 @@ export function sharedPorts() {
 
 /** space id -> its entries, sorted by task. Missing folder: none. */
 async function readPorts() {
-  const dir = portsDir(), now = Date.now() / 1000;
+  const dir = portsDir();
   /** @type {Record<string, any[]>} */
   const out = Object.create(null); // a space named "__proto__" stays a plain key
   let names;
   try { names = await fs.readdir(dir); } catch { return out; }
+  const records = [];
   for (const name of names.sort()) {
     if (!name.endsWith(".json")) continue;
-    let r;
-    try { r = JSON.parse(await fs.readFile(`${dir}/${name}`, "utf8")); } catch { continue; }
+    try { records.push(JSON.parse(await fs.readFile(`${dir}/${name}`, "utf8"))); } catch { continue; }
+  }
+  // Entries can expire while the scan waits for the rest of the files.
+  const now = Date.now() / 1000;
+  for (const r of records) {
     if (!r?.space || !(r.until > now) || !(r.fe?.owner || r.be?.owner)) continue;
     // Share only the fields the lists draw. The watcher renews 'until' every 5 s.
     (out[r.space] ??= []).push({ task: r.task, fe: r.fe, be: r.be });
@@ -42,34 +46,49 @@ async function readPorts() {
  *  ports saved by a previous session. Poll for expiry and for a folder created later.
  *  @param {import("gpui-kit").AsyncContext} cx */
 export function watchPorts(cx) {
-  let key = "", watching = false, generation = 0;
-  const load = () => {
-    const read = ++generation;
+  let key = "", watching = false, reading = false, pending = false;
+  // A scan can take longer than the timer interval. Publish its result and
+  // coalesce all ticks and folder changes during it into one follow-up scan.
+  /** @param {import("gpui-kit").AsyncContext} cx */
+  const load = (cx) => {
+    if (reading) {
+      pending = true;
+      return;
+    }
+    reading = true;
     cx.spawn(async () => {
-      const next = await readPorts();
-      if (read !== generation) return; // a folder change overtook this read
-      const nextKey = JSON.stringify(next);
-      if (key === nextKey) return;
-      setShared(PORTS, next);
-      key = nextKey;
+      try {
+        do {
+          pending = false;
+          const next = await readPorts();
+          const nextKey = JSON.stringify(next);
+          if (key !== nextKey) {
+            setShared(PORTS, next);
+            key = nextKey;
+          }
+        } while (pending);
+      } finally {
+        reading = false;
+      }
     });
   };
-  const refresh = () => {
-    load();
+  /** @param {import("gpui-kit").AsyncContext} cx */
+  const refresh = (cx) => {
+    load(cx);
     if (watching) return;
     watching = true;
-    cx.spawn(async () => {
+    cx.spawn(async (cx) => {
       try {
         for (;;) {
           await watchFolder(portsDir());
-          load();
+          load(cx);
         }
       } catch {
         watching = false;
       }
     });
   };
-  refresh();
+  refresh(cx);
   cx.timer.every(5000, refresh);
 }
 

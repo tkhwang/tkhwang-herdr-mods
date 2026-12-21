@@ -130,6 +130,8 @@ To take one that stayed by hand, `./sync.sh update agents-dev` (or with a ref: `
 
 It copies, never links: the app rewrites the layout file as the window is used. Each changed mod is staged beside the app folder, so the app never loads a partial mod, and checked with `herdr-app check` before any goes in; if one fails, nothing is installed. Every file it replaces is moved to `~/.config/herdr-app.bak-<time>-<pid>/` first. Last, it records what it installed in `~/.config/herdr-app/tkhwang-herdr-mods.json`: the commit, that commit's tree, the branch and whether the checkout had uncommitted changes, which `tkhwang-update` compares with GitHub; a run that stops part way keeps the record of the install before it. Mods that `sources.json` doesn't name are left alone by every command. `sync.sh` needs `jq`, `git`, `rsync`, `curl`, `shasum` and `perl`, all on macOS.
 
+For port badges, `apply` follows the order in `sources.json` and installs both Spaces mods before `agents-dev`. If an update stops partway through, run `./sync.sh apply` again from the intended revision. For a rollback, restore `better-spaces`, `spaces-dev` and `agents-dev` together. An older Spaces mod cannot refresh the ports shown in a newer Agents list.
+
 </details>
 
 ## <img src="./assets/readme/section-05.svg" height="28" align="top" alt="05">Before you apply

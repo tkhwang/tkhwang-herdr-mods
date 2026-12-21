@@ -130,6 +130,8 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 
 링크하지 않고 복사한다: 앱은 창을 쓰는 동안 layout 파일을 다시 쓴다. 바뀐 mod 는 앱 폴더 옆에 먼저 모아 두어서 앱이 반쯤 된 mod 를 읽는 일이 없고, 들어가기 전에 모두 `herdr-app check` 로 확인한다; 하나라도 실패하면 아무것도 설치하지 않는다. 바꾸는 파일은 모두 먼저 `~/.config/herdr-app.bak-<time>-<pid>/` 로 옮긴다. 마지막으로 설치한 것을 `~/.config/herdr-app/tkhwang-herdr-mods.json` 에 기록한다: commit, 그 commit 의 tree, branch, checkout 에 커밋하지 않은 변경이 있었는지. `tkhwang-update` 가 이것을 GitHub 와 비교한다; 중간에 멈춘 실행은 그 전 설치의 기록을 그대로 둔다. `sources.json` 에 없는 mod 는 어떤 명령도 건드리지 않는다. `sync.sh` 에는 `jq`, `git`, `rsync`, `curl`, `shasum`, `perl` 이 필요하고, 모두 macOS 에 있다.
 
+포트 배지를 위해 `apply` 는 `sources.json` 순서대로 두 Spaces mod 를 `agents-dev` 보다 먼저 설치한다. 설치가 중간에 멈추면 설치하려던 버전에서 `./sync.sh apply` 를 다시 실행한다. 이전 버전으로 돌아갈 때는 `better-spaces`, `spaces-dev`, `agents-dev` 를 함께 복원한다. Spaces 만 이전 버전으로 돌리면 새 Agents 목록의 포트 정보가 갱신되지 않는다.
+
 </details>
 
 ## <img src="./assets/readme/section-05.svg" height="28" align="top" alt="05">apply 하기 전에
