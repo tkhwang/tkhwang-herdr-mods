@@ -11,17 +11,6 @@
       "license": "herdr",
       "shared": ["ports.js"]
     },
-    "agents-dev": {
-      "kind": "herdr",
-      "upstream": {
-        "repo": "herdrdev/herdr-app",
-        "ref": "v0.1.11",
-        "commit": "e12fd31866f33cb613922d0b33ea506e6f23ce3c",
-        "path": "defaults/mods/agents"
-      },
-      "license": "herdr",
-      "shared": ["play.svg", "pause.svg", "stop.svg", "section-fold.js"]
-    },
     "changes-dev": {
       "kind": "herdr",
       "upstream": {
@@ -71,6 +60,17 @@
           "license": "herdr-spaces-status"
         }
       ],
+      "shared": ["ports.js", "play.svg", "pause.svg", "stop.svg", "section-fold.js"]
+    },
+    "agents-dev": {
+      "kind": "herdr",
+      "upstream": {
+        "repo": "herdrdev/herdr-app",
+        "ref": "v0.1.11",
+        "commit": "e12fd31866f33cb613922d0b33ea506e6f23ce3c",
+        "path": "defaults/mods/agents"
+      },
+      "license": "herdr",
       "shared": ["ports.js", "play.svg", "pause.svg", "stop.svg", "section-fold.js"]
     },
     "better-changes": {

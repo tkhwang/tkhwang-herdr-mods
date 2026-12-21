@@ -18,7 +18,7 @@
 | --- | --- |
 | **Orchestrator 목록**<br>`tkhwang-orchestrator` | Spaces 위의 첫 목록: 일을 시키고 챙기는 터미널들. `+` 로 터미널이나 설치된 agent 를 시작하거나 focus 된 터미널을 넣고, 행을 누르면 그리로 간다 |
 | **Spaces 목록**<br>`better-spaces` | space 마다 branch, PR 상태, dev server 포트, 중첩된 worktree, 저장소나 task 폴더 이름을 딴 workbranch task, 그리고 space 마다 상태 표시 하나: ▶ 일하는 중, ❚❚ 나를 기다림, ■ 끝남 |
-| **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들. 행마다 agent 색 칸의 아이콘과 agent 가 하는 일 (없으면 그 종류), branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
+| **Agents 목록**<br>`agents-dev` | space 아래로 묶은 agent 들과 space 마다 실행 중인 dev server 포트. 행마다 agent 색 칸의 아이콘과 agent 가 하는 일 (없으면 그 종류), branch 가 서로 다르면 agent 마다 그 branch, 여러 저장소 task 에서는 그 agent 의 저장소; 현재 space 와 현재 agent 에 각각 막대 |
 | **목록의 자리와 접기**<br>Orchestrator, Spaces, Agents | Orchestrator 는 맨 위에, Agents 는 바닥에 붙어 각각 자기 행만큼의 높이를 차지하고 (Agents 는 위로 자란다), 그 사이는 Spaces 가 쓴다. 목록 이름 (뒤에 chevron) 을 누르면 머리줄만 남게 접히고, 다시 누르면 펴진다; 접힌 머리줄에는 그 안의 가장 급한 상태 표시가 남는다 |
 | **탭 바**<br>`better-tabs` | 여러 줄로 넘어가고 끌어서 순서를 바꾸는 탭, 그 뒤로 `+`, 창 전환, 그리고 함께 끌 수 있고 ⋮ 메뉴에 넣어 둘 수 있는 **Files**, **Changes**, **Git** 버튼 |
 | **창 전환**<br>`tkhwang-view-mode` | [1] \| [1\|2] \| [1\|2/3]: 보이는 탭의 main 창 하나만, 옆에 창 하나와 함께, 또는 옆에 위아래로 쌓은 창 둘과 함께 |
@@ -129,6 +129,8 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 <summary><b>apply 가 하는 일</b>: 복사하고, 확인하고, 바꾸는 것을 남겨 두고, 설치한 것을 기록한다</summary>
 
 링크하지 않고 복사한다: 앱은 창을 쓰는 동안 layout 파일을 다시 쓴다. 바뀐 mod 는 앱 폴더 옆에 먼저 모아 두어서 앱이 반쯤 된 mod 를 읽는 일이 없고, 들어가기 전에 모두 `herdr-app check` 로 확인한다; 하나라도 실패하면 아무것도 설치하지 않는다. 바꾸는 파일은 모두 먼저 `~/.config/herdr-app.bak-<time>-<pid>/` 로 옮긴다. 마지막으로 설치한 것을 `~/.config/herdr-app/tkhwang-herdr-mods.json` 에 기록한다: commit, 그 commit 의 tree, branch, checkout 에 커밋하지 않은 변경이 있었는지. `tkhwang-update` 가 이것을 GitHub 와 비교한다; 중간에 멈춘 실행은 그 전 설치의 기록을 그대로 둔다. `sources.json` 에 없는 mod 는 어떤 명령도 건드리지 않는다. `sync.sh` 에는 `jq`, `git`, `rsync`, `curl`, `shasum`, `perl` 이 필요하고, 모두 macOS 에 있다.
+
+포트 배지를 위해 `apply` 는 `sources.json` 순서대로 두 Spaces mod 를 `agents-dev` 보다 먼저 설치한다. 설치가 중간에 멈추면 설치하려던 버전에서 `./sync.sh apply` 를 다시 실행한다. 이전 버전으로 돌아갈 때는 `better-spaces`, `spaces-dev`, `agents-dev` 를 함께 복원한다. Spaces 만 이전 버전으로 돌리면 새 Agents 목록의 포트 정보가 갱신되지 않는다.
 
 </details>
 
@@ -285,9 +287,11 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 <details>
 <summary><b><code>agents-dev</code></b> · Agents 목록 · Herdr 의 <code>agents</code> 0.1.11 복제본</summary>
 
-**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `section fold`, `bottom up`
+**표시:** `space headers`, `status mark`, `current highlight`, `current agent`, `current space`, `nested rows`, `wrapper repos`, `sidebar size`, `branch color`, `agent branch`, `space select`, `agent name`, `agent color`, `dev ports`, `section fold`, `bottom up`
 
 "Grouped by space" 머리줄에 space 의 색 이니셜 (Spaces 목록이 그리는 것처럼; `space initials` 표시), 굵은 이름, 구분선을 두고, ahead, behind, PR 은 두지 않는다 (space 의 git 상태는 Spaces 목록이, 누가 어디서 일하는지는 Agents 목록이 보인다); patch 는 `space headers` 표시. 정렬을 고르기 전에는 space 로 묶는다 (기본값은 space 머리줄이 없는 Priority); 고른 것은 이 저장소가 아니라 앱이 기억한다. space 머리줄을 누르면 agent 들을 접는 대신 Spaces 목록의 행처럼 그 space 를 고른다: space 의 agent 들은 늘 보인다 (`space select` 표시). Priority 의 section 머리줄은 여전히 접히고, agent 의 chevron 도 그 sub-terminal 을 접는다.
+
+Spaces 를 접어도 Agents 에서 실행 중인 dev server 의 포트를 볼 수 있다 (`dev ports` 표시). **Grouped by space** 에서는 space 이름과 branch 아래에 한 번만 보인다. **Priority** 에서나 그 space 의 agent 를 모두 고정했을 때는 그 space 의 첫 번째 보이는 행 아래에 나온다. 실행 중인 서버마다 `FE 3011`, `BE 5010` 같은 배지가 붙는다. 숫자는 본문 색이고, FE 와 BE 는 사람이 띄운 서버면 보라색, agent 가 띄웠으면 청록색이다. 여러 task 가 한 space 를 쓰면 한 줄에 하나씩 배지 오른쪽에 task 이름을 보인다. 마우스를 올리면 전체 task 이름, 포트, 각 서버를 띄운 주체를 확인할 수 있다. Spaces 목록이 접힌 동안에도 `own/shared/ports.js` 가 상태 파일을 읽어 shared `space.ports` 로 두 목록에 전달한다.
 
 agent 행마다 오른쪽 끝에 Herdr 의 상태를 Spaces 목록의 media 버튼으로 그린다 (`play.svg`, `pause.svg`, `stop.svg`, `better-spaces` 와 같은 파일): 일하는 중이면 멈춰 있는 파란 재생 ▶, 나를 기다리면 숨 쉬는 주황 일시정지 ❚❚ (Herdr 가 **Needs you** 라고 쓰던 것), 끝나면 초록 정지 ■, 쉬고 있으면 Herdr 의 고리. 색은 Spaces 목록의 것이다: 기다림은 주황 (`#f97316`), 끝남은 초록 (`#22c55e`) (`status mark` 표시). 행은 Spaces 목록의 배경을 따른다 (`current highlight`, `status mark` 표시): 나를 기다리는 agent 는 옅은 주황, 일하는 agent 의 행은 옅은 파랑; 어느 행에도 테두리는 없다. Grouped by space 에서 현재 space 의 머리줄과 그 agent 들은 옅은 중립색 블록 하나 (글자색 10 %) 에 담기고, 그 왼쪽 가장자리를 따라 글자색 3 px 막대가 있다. 현재 agent 의 행은 굵은 이름, 테마 accent 파랑의 옅은 색 (`agentTint`; 나를 기다리면 대신 더 짙은 주황), 그리고 그 파랑의 자기 막대 (`currentBar`) 를 space 의 막대 안쪽에 둔다: 흰 `|` 는 space, 파란 `|` 는 agent; space 의 유일한 agent 에는 막대가 없다. 끝난 agent 의 행은 옅은 초록이고, agent 가 일하는 다른 space 는 막대 없이 같은 중립색 블록에 담긴다. space 머리줄이 없는 Priority, 고정한 행, 좁은 rail 에서는 agent 의 막대가 행의 가장자리에 놓인다. 현재 agent 는 pane 이나 layout 의 terminal block 에서 focus 된 agent 다; 어느 agent 에도 focus 가 없으면 (Files, Changes, 파일 탭, shell) 현재 space 에서 마지막으로 focus 된 agent (mod 의 storage 에 space 마다 두고, 닫힌 space 의 기록은 지운다), 아니면 보이는 탭의 agent, 아니면 그 첫 agent 다 (`current agent` 표시; `current()`).
 
@@ -348,7 +352,7 @@ focus 된 pane 의 폴더 대신 Changes 와 Git 도 보이는 폴더를 보이�
 
 **표시:** `dev ports`
 
-space 마다 그 아래에 dev server 포트를 보인다 (`🧑 fe:3011 · be:5010` 은 보라, agent 가 띄운 server 의 `🤖` 는 cyan; 노랑은 task 의 것이 아닌 branch 몫으로 남겨 둔다). `herdr-dev.sh watch` 가 쓰는 파일에서 읽는다 (tkhwang-dotfiles 의 [`scripts/projects/fullstack-multi-repo/`](https://github.com/tkhwang/tkhwang-dotfiles/tree/main/scripts/projects/fullstack-multi-repo) 참고); patch: `own/shared/ports.js` (`better-spaces` 도 같은 파일을 가진다) 와 `dev ports` 표시 줄들. layout 에서는 `better-spaces` 로 바꾸고 fallback 으로 남겨 둔다.
+space 마다 그 아래에 dev server 포트를 보인다 (Agents 와 같은 `FE 3011`, `BE 5010` 배지). `herdr-dev.sh watch` 가 쓰는 파일에서 읽는다 (tkhwang-dotfiles 의 [`scripts/projects/fullstack-multi-repo/`](https://github.com/tkhwang/tkhwang-dotfiles/tree/main/scripts/projects/fullstack-multi-repo) 참고); patch: `own/shared/ports.js` (`better-spaces` 와 `agents-dev` 도 같은 파일을 가진다) 와 `dev ports` 표시 줄들. layout 에서는 `better-spaces` 로 바꾸고 fallback 으로 남겨 둔다.
 
 </details>
 
