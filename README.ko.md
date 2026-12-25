@@ -26,6 +26,7 @@
 | **사이드 패널, Files**<br>`file-icons` | 그 폴더를 VS Code 의 Material Icon Theme 아이콘과 git 글자가 붙은 tree 로; 파일을 누르면 파일 탭에서 열린다 |
 | **사이드 패널, Changes**<br>`better-changes` | staged 와 unstaged 변경을 tree 로, syntax 색을 입힌 diff, discard 버튼, AI commit 메시지, Push 버튼, Files 패널의 아이콘 |
 | **사이드 패널, Git**<br>`git-graph` | commit graph, 또는 저장소들을 담은 폴더에서는 Manygit 목록 |
+| **포트 배지**<br>`tkhwang-ports` | space 의 dev server 를 스스로 찾아 보인다. 누르면 브라우저로 열거나 Tailscale 로 휴대폰에 공유한다 |
 | **사이드 패널, 글꼴**<br>`tkhwang-panel-font` | Files, Changes, Git 을 한 글꼴, 글자 크기, 줄 높이로. Mod settings (**⌘⌥,**) 에서 정한다 |
 | **가운데, 파일 탭**<br>`tkhwang-markdown` | Files 에서 누른 파일 (Changes 에서는 Markdown 파일) 을 따로 된 탭에: **View**, 마지막 commit 이후의 **Diff**, 또는 입력하는 대로 저장하는 **Edit** |
 | **업데이트 알약**<br>`tkhwang-update` | 이 저장소의 `main` 에 앱에 없는 commit 이 있으면 뜨는 알약: **What changed** 가 그것들을 보이고, **Update** 가 설치한다 |
@@ -63,8 +64,8 @@ cd tkhwang-herdr-mods
 | `upstream/<mod>/` | **남의 것** · `sources.json` 이 고정한 commit 에서 원본이 배포한 그대로의 mod; 손으로 고치지 않는다 |
 | `upstream/<mod>.extra/` | **남의 것** · 다른 저장소에서 그 mod 로 가져온 파일 하나하나 (filipores/herdr-spaces-status 의 `navigation.js`; file-icons 의 `lookup.js` 와 `icons.js`) |
 | `patches/<mod>.patch` | **내 것** · 그 mod 에서 내가 바꾼 모든 것, upstream 에 대한 diff 하나로 |
-| `own/shared/` | **내 것** · 여러 mod 가 같은 사본을 가지는 파일: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `section-fold.js`, `play.svg`, `pause.svg`, `stop.svg` |
-| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator` |
+| `own/shared/` | **내 것** · 여러 mod 가 같은 사본을 가지는 파일: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `listeners.js`, `tailscale.js`, `section-fold.js`, `play.svg`, `pause.svg`, `stop.svg` |
+| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator`, `tkhwang-ports` |
 | `config/` | **내 것** · `layouts/tkhwang-herdr.json`, `settings.json`, `keys.json`; 각 mod 의 `settings` 를 담은 `mod-settings.json` (아래) |
 | `licenses/<source>/` | **남의 것** · 각 원본의 `LICENSE` 와 `NOTICE`, 고정한 commit 에서 배포된 그대로; 한 원본의 mod 들이 서로 다른 commit 에 고정된 동안은 그 옆에 `NOTICE-<commit>` |
 | `sources.json` | 각 mod 가 어디서 오는지: 저장소, 경로, commit (과 tag), 라이선스, 추가 파일, 공유 파일 |
@@ -136,7 +137,7 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 
 ## <img src="./assets/readme/section-05.svg" height="28" align="top" alt="05">apply 하기 전에
 
-- **무엇이 실행되고, 무엇이 네트워크에 닿는지.** `better-spaces` 는 `git`, `hc`, `gh` 를 실행한다 (GitHub 에는 로컬 `gh` 로그인으로). `better-changes` 의 sparkle **Message** 버튼은 `claude -p` 를 실행하므로 staged diff 가 Claude Code 로그인을 거쳐 Anthropic 으로 가고, Push 버튼은 git 자격 증명으로 `git push` 를 실행한다. `git-graph` 는 Fetch, Pull, Push, remote branch 지우기에서만 네트워크에 닿고, 하루 한 번 GitHub 의 releases API 에 새 release 를 묻는다. `tkhwang-update` 는 3시간마다 GitHub 의 공개 API 에 이 저장소 `main` 의 최신 commit 을 (그리고 그것이 바뀌었으면 설치된 commit 이후의 commit 들을) 묻는다. token 도, 사용자에 대한 어떤 정보도 보내지 않는다; **Update** 는 그 commit 을 GitHub 에서 내려받아 그 `sync.sh apply` 를 실행한다. `markdown-browser` 는 네트워크를 쓰지 않는다. `file-icons` 는 space 의 machine 에서 폴더 목록을 위해 `sh` 를, 상태를 읽기 위해 `git` 을 실행하고, 네트워크를 쓰지 않는다. `tkhwang-markdown` 은 읽기 위해서만 `git` 을 실행하고 (Diff 보기, 파일이 있는 machine 에서), 그 안에서 고치는 파일만 쓰며, 네트워크를 쓰지 않는다. `better-config` 는 `mods/` 목록을 위해 `sh` 를, `~/.config/herdr-mods/better-config/` 를 위해 `mkdir` 를 실행하고, 설정을 바꾼 mod 의 `mod.json` 과 거기 둔 사본만 쓰며, 네트워크를 쓰지 않는다.
+- **무엇이 실행되고, 무엇이 네트워크에 닿는지.** `better-spaces` 는 `git`, `hc`, `gh` 를 실행하고 (GitHub 에는 로컬 `gh` 로그인으로), 이 컴퓨터의 dev server 를 찾으려고 5초마다 `lsof` 와 `ps` 를 실행한다. 포트 배지 팝업의 **Share on Tailscale** 은 `tailscale serve` 를 실행해 그 포트 하나를 tailnet 의 접근 규칙이 허용하는 기기에 HTTPS 로 연다; 누르기 전에는 아무것도 공유하지 않고, 인터넷에는 열지 않는다 (Funnel 을 쓰지 않는다). HTTPS 로 처음 열 때 Tailscale 이 인증서를 받으므로, 이 컴퓨터의 `ts.net` 이름이 공개 인증서 로그에 남는다. `better-changes` 의 sparkle **Message** 버튼은 `claude -p` 를 실행하므로 staged diff 가 Claude Code 로그인을 거쳐 Anthropic 으로 가고, Push 버튼은 git 자격 증명으로 `git push` 를 실행한다. `git-graph` 는 Fetch, Pull, Push, remote branch 지우기에서만 네트워크에 닿고, 하루 한 번 GitHub 의 releases API 에 새 release 를 묻는다. `tkhwang-update` 는 3시간마다 GitHub 의 공개 API 에 이 저장소 `main` 의 최신 commit 을 (그리고 그것이 바뀌었으면 설치된 commit 이후의 commit 들을) 묻는다. token 도, 사용자에 대한 어떤 정보도 보내지 않는다; **Update** 는 그 commit 을 GitHub 에서 내려받아 그 `sync.sh apply` 를 실행한다. `markdown-browser` 는 네트워크를 쓰지 않는다. `file-icons` 는 space 의 machine 에서 폴더 목록을 위해 `sh` 를, 상태를 읽기 위해 `git` 을 실행하고, 네트워크를 쓰지 않는다. `tkhwang-markdown` 은 읽기 위해서만 `git` 을 실행하고 (Diff 보기, 파일이 있는 machine 에서), 그 안에서 고치는 파일만 쓰며, 네트워크를 쓰지 않는다. `better-config` 는 `mods/` 목록을 위해 `sh` 를, `~/.config/herdr-mods/better-config/` 를 위해 `mkdir` 를 실행하고, 설정을 바꾼 mod 의 `mod.json` 과 거기 둔 사본만 쓰며, 네트워크를 쓰지 않는다.
 - **Workbranch wrapper.** 저장소가 아니면서 저장소들을 담은 폴더에서는 `better-changes` 와 `changes-dev` 가 저장소 선택기를, `git-graph` 가 Manygit 목록을 보인다 (사이드 패널에서는 workbranch task 폴더가 대신 배너에 그 저장소들을, 그 아래에 그중 첫 저장소를 보인다). `better-spaces` 와 `agents-dev` 는 workbranch task space (저장소들 옆에 `.workbranch.task` 파일이 있거나, 프로젝트의 `.workbranch.config` 바로 아래 `_base` 가 아닌 저장소 폴더) 의 이름을, 저장소가 하나면 그 저장소 이름으로 하고 그 아래에 branch 를 두고, 여럿이면 task 폴더 이름으로 한다. 그 저장소들은 어느 task 에서나 같기 때문이다; 그때 `better-spaces` 는 이름 아래에 프로젝트와, task 의 것이 아닌 저장소의 branch 만 보인다 (task 폴더에는 PR 상태가 없다). 그냥 저장소들을 담은 폴더와 프로젝트 자신의 폴더는 이름이 그대로다.
 - **테마 선택.** Settings > Look 에서 고른 테마는 layout 마다 `layouts/.state/` 에 기억된다; 전에 다른 테마를 골랐다면 거기서 Catppuccin 테마를 다시 고른다.
 - **명령 시간 제한.** Herdr 는 명령을 30초 뒤에 멈추므로, `git-graph` 의 느린 fetch 나 push 는 실패할 수 있다.
@@ -262,6 +263,23 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 </details>
 
 <details>
+<summary><b><code>own/mods/tkhwang-ports</code>, <code>own/shared/listeners.js</code>, <code>own/shared/tailscale.js</code></b> · dev server 를 스스로 찾고 Tailscale 로 공유</summary>
+
+**표시:** `dev ports`. `better-spaces`, `spaces-dev`, `agents-dev` 에, `own/shared/ports.js` 와 함께
+
+**스스로 찾기.** `herdr-dev.sh` 가 알리는 서버 (`FE 3011`, `BE 5010`) 말고도, space 의 터미널에서 실행한 프로그램이 여는 TCP 포트를 Spaces 와 Agents 에 `:5173` 처럼 보인다. 세 개까지 보이고 나머지는 `+N` 이다. `listeners.js` 가 5초마다 (창이 가려져 있으면 30초마다) 이 컴퓨터만 살핀다. 다른 machine 은 보지 않는다. 포트는 그 프로그램을 실행한 터미널의 것이고, 터미널은 자기 space, 자기를 띄운 터미널의 space (`hc run`), 또는 자기 폴더가 들어 있는 space 에 속한다. agent 와 도구가 시스템이 골라 준 포트를 여는 49152 이상, 그리고 데이터베이스, broker, debugger 는 뺀다.
+
+**배지를 누르면** 그 space 의 서버들, **Open in browser**, **Share on Tailscale** 이 있는 팝업이 열린다. 스위치는 `tailscale serve --bg --https=<port> http://localhost:<port>` 를 실행하고, 같은 tailnet 의 휴대폰에서 `https://<이 컴퓨터>.<tailnet>.ts.net:<port>/` 로 열 수 있다. **Copy** 가 그 주소를 복사한다. 공유 중인 포트는 배지에 점이 붙는다. Tailscale 이 이미 다른 것을 내보내는 포트는 건드리지 않는다.
+
+**공유는 스스로 끝난다.** 그 space 의 서버가 그 포트에 30초 동안 없거나 (창이 가려져 있으면 길게는 1분쯤; 그래서 재시작해도 공유가 남는다), 그 포트가 다른 space 에서 발견되면 끝낸다. 같은 space 의 다른 서버가 그 포트를 열면 재시작으로 본다. 여기서 켠 공유만 그렇게 끝내고, 손으로 설정한 것은 두어 둔다 (여기서 켠 공유 위에 똑같은 것을 손으로 다시 설정한 경우는 예외다: Tailscale 이 둘을 구분해 주지 않는다). Herdr 가 열려 있어야 한다: Herdr 를 닫으면 공유는 재부팅 뒤에도 남고, Herdr 를 다시 열거나 `tailscale serve reset` 을 할 때까지 이어진다.
+
+**필요한 것:** 이 컴퓨터와 휴대폰에 [Tailscale](https://tailscale.com/download/mac) 을 설치하고 같은 tailnet 에 로그인한다. HTTPS 인증서와 Serve 가 켜져 있어야 한다 (Serve 가 꺼져 있으면 팝업이 켜는 페이지로 연결한다). dev server 가 새 host 이름을 거절할 수 있다: Vite 는 `server.allowedHosts` 에 `.ts.net` 을 넣는다. API 를 `localhost` 로 부르는 frontend 는 휴대폰에서 API 를 찾지 못한다; API 포트도 공유해 그 주소를 쓰거나, frontend 서버가 proxy 하게 한다.
+
+`node --test tests/*.test.mjs` 가 셋의 테스트를 실행한다. `tailscale.js` 는 가짜 `tailscale` 로 시험한다.
+
+</details>
+
+<details>
 <summary><b><code>own/mods/tkhwang-orchestrator</code>, <code>own/shared/section-fold.js</code></b> · Orchestrator 목록, 그리고 사이드바 목록 접기</summary>
 
 **표시:** `section fold`. `better-spaces` 와 `agents-dev` 에 있다
@@ -291,7 +309,7 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 
 "Grouped by space" 머리줄에 space 의 색 이니셜 (Spaces 목록이 그리는 것처럼; `space initials` 표시), 굵은 이름, 구분선을 두고, ahead, behind, PR 은 두지 않는다 (space 의 git 상태는 Spaces 목록이, 누가 어디서 일하는지는 Agents 목록이 보인다); patch 는 `space headers` 표시. 정렬을 고르기 전에는 space 로 묶는다 (기본값은 space 머리줄이 없는 Priority); 고른 것은 이 저장소가 아니라 앱이 기억한다. space 머리줄을 누르면 agent 들을 접는 대신 Spaces 목록의 행처럼 그 space 를 고른다: space 의 agent 들은 늘 보인다 (`space select` 표시). Priority 의 section 머리줄은 여전히 접히고, agent 의 chevron 도 그 sub-terminal 을 접는다.
 
-Spaces 를 접어도 Agents 에서 실행 중인 dev server 의 포트를 볼 수 있다 (`dev ports` 표시). **Grouped by space** 에서는 space 이름과 branch 아래에 한 번만 보인다. **Priority** 에서나 그 space 의 agent 를 모두 고정했을 때는 그 space 의 첫 번째 보이는 행 아래에 나온다. 실행 중인 서버마다 `FE 3011`, `BE 5010` 같은 배지가 붙는다. 숫자는 본문 색이고, FE 와 BE 는 사람이 띄운 서버면 보라색, agent 가 띄웠으면 청록색이다. 여러 task 가 한 space 를 쓰면 한 줄에 하나씩 배지 오른쪽에 task 이름을 보인다. 마우스를 올리면 전체 task 이름, 포트, 각 서버를 띄운 주체를 확인할 수 있다. Spaces 목록이 접힌 동안에도 `own/shared/ports.js` 가 상태 파일을 읽어 shared `space.ports` 로 두 목록에 전달한다.
+Spaces 를 접어도 Agents 에서 실행 중인 dev server 의 포트를 볼 수 있다 (`dev ports` 표시). **Grouped by space** 에서는 space 이름과 branch 아래에 한 번만 보인다. **Priority** 에서나 그 space 의 agent 를 모두 고정했을 때는 그 space 의 첫 번째 보이는 행 아래에 나온다. 실행 중인 서버마다 `FE 3011`, `BE 5010` 같은 배지가 붙는다. 숫자는 본문 색이고, FE 와 BE 는 사람이 띄운 서버면 보라색, agent 가 띄웠으면 청록색이다. 여러 task 가 한 space 를 쓰면 한 줄에 하나씩 배지 오른쪽에 task 이름을 보인다. 마우스를 올리면 전체 task 이름, 포트, 각 서버를 띄운 주체를 확인할 수 있다. Spaces 목록이 접힌 동안에도 `own/shared/ports.js` 가 상태 파일을 읽어 shared `space.ports` 로 두 목록에 전달한다. 알리지 않은 서버는 `:5173` 으로 보이고 (위의 `tkhwang-ports`), 어느 배지든 누르면 팝업이 열린다.
 
 agent 행마다 오른쪽 끝에 Herdr 의 상태를 Spaces 목록의 media 버튼으로 그린다 (`play.svg`, `pause.svg`, `stop.svg`, `better-spaces` 와 같은 파일): 일하는 중이면 멈춰 있는 파란 재생 ▶, 나를 기다리면 숨 쉬는 주황 일시정지 ❚❚ (Herdr 가 **Needs you** 라고 쓰던 것), 끝나면 초록 정지 ■, 쉬고 있으면 Herdr 의 고리. 색은 Spaces 목록의 것이다: 기다림은 주황 (`#f97316`), 끝남은 초록 (`#22c55e`) (`status mark` 표시). 행은 Spaces 목록의 배경을 따른다 (`current highlight`, `status mark` 표시): 나를 기다리는 agent 는 옅은 주황, 일하는 agent 의 행은 옅은 파랑; 어느 행에도 테두리는 없다. Grouped by space 에서 현재 space 의 머리줄과 그 agent 들은 옅은 중립색 블록 하나 (글자색 10 %) 에 담기고, 그 왼쪽 가장자리를 따라 글자색 3 px 막대가 있다. 현재 agent 의 행은 굵은 이름, 테마 accent 파랑의 옅은 색 (`agentTint`; 나를 기다리면 대신 더 짙은 주황), 그리고 그 파랑의 자기 막대 (`currentBar`) 를 space 의 막대 안쪽에 둔다: 흰 `|` 는 space, 파란 `|` 는 agent; space 의 유일한 agent 에는 막대가 없다. 끝난 agent 의 행은 옅은 초록이고, agent 가 일하는 다른 space 는 막대 없이 같은 중립색 블록에 담긴다. space 머리줄이 없는 Priority, 고정한 행, 좁은 rail 에서는 agent 의 막대가 행의 가장자리에 놓인다. 현재 agent 는 pane 이나 layout 의 terminal block 에서 focus 된 agent 다; 어느 agent 에도 focus 가 없으면 (Files, Changes, 파일 탭, shell) 현재 space 에서 마지막으로 focus 된 agent (mod 의 storage 에 space 마다 두고, 닫힌 space 의 기록은 지운다), 아니면 보이는 탭의 agent, 아니면 그 첫 agent 다 (`current agent` 표시; `current()`).
 

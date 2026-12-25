@@ -5,17 +5,48 @@
 //   { space, base, task, until (epoch s), fe: { port, owner }, be: { port, owner } }
 // owner: "user" (a herdr tab or a person), "agent" (agent-dev.sh), or null (off).
 // An entry past `until` (its watcher died) is ignored.
+// Servers nobody announced come from listeners.js. A click on a badge opens the tkhwang-ports
+// popup (open it, share it on Tailscale); a dot on a badge says its port is shared.
 import * as fs from "fs/promises";
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { home, shared, setShared, watchFolder } from "herdr";
+import { home, openOverlay, shared, setShared, watchFolder } from "herdr";
+import { listeners, watchListeners } from "./listeners.js";
+import { shares } from "./tailscale.js";
 
 const portsDir = () => `${home()}/.local/state/herdr-dev`;
 const PORTS = "space.ports";
 
-/** @returns {Map<string, any[]>} */
+/** space id -> a line per announced task, then one (`found`) with the space's other servers.
+ *  @returns {Map<string, any[]>} */
 export function sharedPorts() {
-  return new Map(Object.entries(shared(PORTS) ?? {}));
+  return mergePorts(shared(PORTS) ?? {}, listeners());
+}
+
+/** @param {Record<string, any[]>} announced @param {Record<string, { port: number, name: string }[]>} found
+ *  @returns {Map<string, any[]>} */
+export function mergePorts(announced, found) {
+  const out = new Map();
+  for (const [space, list] of Object.entries(announced)) {
+    out.set(space, list.map((r) => ({ ...r, space })));
+  }
+  for (const [space, list] of Object.entries(found)) {
+    const lines = out.get(space) ?? [];
+    const known = new Set(serversOf(lines).map((s) => s.port));
+    const rest = list.filter((s) => !known.has(s.port));
+    if (rest.length) out.set(space, [...lines, { space, found: rest }]);
+  }
+  return out;
+}
+
+/** The servers on one line, or on all of a space's lines.
+ *  @param {any[]} entries @returns {{ port: number, kind: string, by: string, task?: string }[]} */
+export function serversOf(entries) {
+  return entries.flatMap((r) => r.found
+    ? r.found.map((/** @type {any} */ s) => ({ port: s.port, kind: "", by: s.name }))
+    : ["fe", "be"].filter((key) => r[key]?.owner).map((key) => ({
+      port: Number(r[key].port), kind: key, by: r[key].owner === "agent" ? "Agent" : "User", task: r.task,
+    })));
 }
 
 /** space id -> its entries, sorted by task. Missing folder: none. */
@@ -46,6 +77,12 @@ async function readPorts() {
  *  ports saved by a previous session. Poll for expiry and for a folder created later.
  *  @param {import("gpui-kit").AsyncContext} cx */
 export function watchPorts(cx) {
+  watchAnnounced(cx);
+  watchListeners(cx);
+}
+
+/** @param {import("gpui-kit").AsyncContext} cx */
+function watchAnnounced(cx) {
   let key = "", watching = false, reading = false, pending = false;
   // A scan can take longer than the timer interval. Publish its result and
   // coalesce all ticks and folder changes during it into one follow-up scan.
@@ -93,6 +130,7 @@ export function watchPorts(cx) {
 }
 
 export const PORT_LINE = 20;
+const MAX_FOUND = 3; // the rest of a space's unannounced servers go behind +N
 
 // On light sidebar backgrounds the theme's cyan can be too faint for a small label.
 /** @param {import("gpui-kit").Color} color @param {string} chrome */
@@ -109,24 +147,40 @@ function labelColor(color, chrome) {
  *  @param {{height: number, size: number, indent: number}} style */
 export function portLines(entries, theme, { height, size, indent }) {
   const t = /** @type {Record<string, import("gpui-kit").Color>} */ (theme);
+  const shared = shares();
   return entries.map((r) => {
     const tip = r.task ? [r.task] : [];
     // Let the indent give way to two five-digit ports on a narrow sidebar.
     const gap = 4;
     const line = h_flex().h(height).flex_none().gap(gap).items_center().text_size(size).overflow_hidden()
       .child(div().w(indent - gap).min_w(0).flex_shrink(1));
-    for (const key of ["fe", "be"]) {
-      const server = r[key];
-      if (!server?.owner) continue;
-      const agent = server.owner === "agent";
-      const color = (agent ? t.ansi6 : t.ansi5) ?? t.foreground;
+    const servers = serversOf([r]);
+    /** @param {string} id @param {number} port @param {import("gpui-kit").Color} fill */
+    const badge = (id, port, fill) => h_flex().id(`port-${r.space}-${id}`).flex_none().h(height - 3).px(4).gap(3)
+      .items_center().rounded(4).bg(fill).cursor_pointer().hover((s) => s.opacity(0.75))
+      // The row under it selects its space and drags.
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        openOverlay({ mod: "tkhwang-ports", kind: "popup", width: 300, height: 226, props: { space: r.space, port } });
+      });
+    for (const s of servers) {
+      const url = shared[s.port]?.url;
+      const what = s.kind ? `${s.kind === "fe" ? "Frontend" : "Backend"} ${s.port} · ${s.by}` : `${s.port} · ${s.by}`;
+      tip.push(url ? `${what} · shared at ${url}` : what);
+    }
+    const shown = servers.length > MAX_FOUND && r.found ? servers.slice(0, MAX_FOUND) : servers;
+    for (const s of shown) {
+      const color = (s.kind ? (s.by === "Agent" ? t.ansi6 : t.ansi5) : t.muted) ?? t.foreground;
       /** @type {import("gpui-kit").Color} */
       const fill = /^#[0-9a-f]{6}$/i.test(color) ? `${color}1a` : t.raised;
-      tip.push(`${key === "fe" ? "Frontend" : "Backend"} ${server.port} · ${agent ? "Agent" : "User"}`);
-      line.child(h_flex().flex_none().h(height - 3).px(4).gap(3).items_center().rounded(4).bg(fill)
-        .child(div().text_size(size * 0.88).font_bold().text_color(labelColor(color, t.chrome)).child(key.toUpperCase()))
-        .child(div().font_semibold().text_color(t.foreground).child(String(server.port))));
+      line.child(badge(String(s.port), s.port, fill)
+        .when(Boolean(s.kind), (el) => el.child(div().text_size(size * 0.88).font_bold().text_color(labelColor(color, t.chrome)).child(s.kind.toUpperCase())))
+        .child(div().font_semibold().text_color(t.foreground).child(s.kind ? String(s.port) : `:${s.port}`))
+        .when(Boolean(shared[s.port]), (el) => el.child(div().size(5).flex_none().rounded(3).bg(t.accent))));
     }
+    const more = servers.slice(shown.length);
+    if (more.length) line.child(badge("more", more[0].port, t.raised).child(div().text_color(t.muted).child(`+${more.length}`)));
     return line.tooltip(tip.join("\n"))
       .when(entries.length > 1 && Boolean(r.task), (el) => el.child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(r.task)));
   });
