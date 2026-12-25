@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Phone",
+  "overlay": { "kind": "popup", "width": 340, "height": 256 }
+}
