@@ -11,7 +11,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 test("a slow scan publishes even when several refreshes arrive, then reads once more", async () => {
   const scans = [], updates = [];
   let tick, changed, now = 0;
-  const watchPorts = runInNewContext(source + "\nwatchPorts", {
+  const watchAnnounced = runInNewContext(source + "\nwatchAnnounced", {
     home: () => "/home",
     Date: { now: () => now },
     fs: {
@@ -31,7 +31,7 @@ test("a slow scan publishes even when several refreshes arrive, then reads once 
     },
   });
   const cx = { spawn: fn => fn(cx) };
-  watchPorts({
+  watchAnnounced({
     spawn: cx.spawn,
     timer: { every(ms, fn) { assert.equal(ms, 5000); tick = () => { now += ms; fn(cx); }; } },
   });
@@ -56,6 +56,19 @@ test("a slow scan publishes even when several refreshes arrive, then reads once 
   await settle();
   assert.deepEqual(updates, [null, 3011, null]);
   assert.equal(scans.length, 4);
+});
+
+test("announced ports come first, and are not repeated among the found ones", () => {
+  const { mergePorts, serversOf } = runInNewContext(source + "\n({ mergePorts, serversOf })", {});
+  const merged = mergePorts(
+    { s1: [{ task: "web", fe: { port: 3011, owner: "user" }, be: { port: 5010, owner: null } }] },
+    { s1: [{ port: 3011, name: "node" }, { port: 6006, name: "node" }], s2: [{ port: 3011, name: "node" }] },
+  );
+  assert.deepEqual([...merged.keys()], ["s1"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(serversOf(merged.get("s1")))), [
+    { port: 3011, kind: "fe", by: "User", task: "web" },
+    { port: 6006, kind: "", by: "node" },
+  ]);
 });
 
 test("apply installs either Spaces publisher before the Agents consumer", () => {
