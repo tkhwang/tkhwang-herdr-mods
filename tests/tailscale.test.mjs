@@ -23,6 +23,7 @@ else {
   if (a.at(-1) === "off") { delete s.serve.TCP[port]; delete s.serve.Web[host]; }
   else { (s.serve.TCP ??= {})[port] = { HTTPS: true }; (s.serve.Web ??= {})[host] = { Handlers: { "/": { Proxy: a.at(-1) } } }; }
   save();
+  if (s.breaks) { s.backend = "Stopped"; save(); }
 }
 `;
 
@@ -33,16 +34,17 @@ function setup(t, state) {
   chmodSync(join(dir, "tailscale"), 0o755);
   const file = join(dir, "state.json");
   writeFileSync(file, JSON.stringify({ backend: "Running", serve: {}, calls: [], ...state }));
-  const kept = {};
+  const kept = {}, seen = [];
   const mod = runInNewContext(source + "\n({ share, unshare, shares, readTailscale })", {
     exec: async (command, args) => {
+      if (args.includes("--bg")) seen.push({ ...kept["space.shares"] });
       const r = spawnSync(command, args, { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_STATE: file } });
       return { code: r.status, stdout: r.stdout, stderr: r.stderr };
     },
     shared: (key) => kept[key],
     setShared: (key, value) => { kept[key] = value; },
   });
-  return { mod, calls: () => JSON.parse(readFileSync(file, "utf8")).calls, plain: (v) => JSON.parse(JSON.stringify(v)) };
+  return { mod, seen, calls: () => JSON.parse(readFileSync(file, "utf8")).calls, plain: (v) => JSON.parse(JSON.stringify(v)) };
 }
 const served = (port, proxy, extra = {}) => ({
   TCP: { [port]: { HTTPS: true } }, Web: { [`mac.tail1.ts.net:${port}`]: { Handlers: { "/": { Proxy: proxy } } } }, ...extra,
@@ -63,7 +65,7 @@ test("another Serve entry, or a Funnel, on the port is left alone", async (t) =>
     served(3011, "http://localhost:3011", { AllowFunnel: { "mac.tail1.ts.net:3011": true } }),
   ]) {
     const { mod, calls, plain } = setup(t, { serve });
-    assert.match((await mod.share(3011, null)).error, /already serves/);
+    assert.match((await mod.share(3011, "s1")).error, /already serves/);
     await mod.unshare(3011);
     assert.deepEqual(calls(), []);
     assert.deepEqual(plain(mod.shares()), {});
@@ -72,18 +74,25 @@ test("another Serve entry, or a Funnel, on the port is left alone", async (t) =>
 
 test("a share set up by hand is shown but not recorded, so it never ends by itself", async (t) => {
   const { mod, plain } = setup(t, { serve: served(3011, "http://127.0.0.1:3011") });
-  assert.equal((await mod.share(3011, null)).url, "https://mac.tail1.ts.net:3011/");
+  assert.equal((await mod.share(3011, "s1")).url, "https://mac.tail1.ts.net:3011/");
   assert.deepEqual(plain(mod.shares()), {});
 });
 
 test("Serve off for the tailnet gives the page that turns it on", async (t) => {
   const { mod, plain } = setup(t, { disabled: true });
-  assert.equal((await mod.share(3011, null)).enable, "https://login.tailscale.com/f/serve?node=n1");
+  assert.equal((await mod.share(3011, "s1")).enable, "https://login.tailscale.com/f/serve?node=n1");
   assert.deepEqual(plain(mod.shares()), {});
 });
 
 test("Tailscale signed out", async (t) => {
   const { mod } = setup(t, { backend: "NeedsLogin" });
   assert.equal((await mod.readTailscale()).state, "off");
-  assert.match((await mod.share(3011, null)).error, /isn't connected/);
+  assert.match((await mod.share(3011, "s1")).error, /isn't connected/);
+});
+
+test("a share is recorded before Tailscale sets it up, and kept when the outcome can't be read", async (t) => {
+  const { mod, seen, plain } = setup(t, { breaks: true });
+  assert.ok((await mod.share(3011, "s1")).error);
+  assert.equal(seen[0][3011].owner, "s1");
+  assert.deepEqual(plain(mod.shares()), { 3011: { url: "https://mac.tail1.ts.net:3011/", owner: "s1" } });
 });

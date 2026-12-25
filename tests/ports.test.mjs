@@ -58,14 +58,16 @@ test("a slow scan publishes even when several refreshes arrive, then reads once 
   assert.equal(scans.length, 4);
 });
 
-test("announced ports come first, and are not repeated among the found ones", () => {
+test("announced ports come first, and are not repeated among the found ones of their space", () => {
   const { mergePorts, serversOf } = runInNewContext(source + "\n({ mergePorts, serversOf })", {});
+  const plain = (value) => JSON.parse(JSON.stringify(value));
   const merged = mergePorts(
     { s1: [{ task: "web", fe: { port: 3011, owner: "user" }, be: { port: 5010, owner: null } }] },
     { s1: [{ port: 3011, name: "node" }, { port: 6006, name: "node" }], s2: [{ port: 3011, name: "node" }] },
   );
-  assert.deepEqual([...merged.keys()], ["s1"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(serversOf(merged.get("s1")))), [
+  assert.deepEqual([...merged.keys()], ["s1", "s2"]);
+  assert.deepEqual(plain(serversOf(merged.get("s2"))), [{ port: 3011, kind: "", by: "node" }]);
+  assert.deepEqual(plain(serversOf(merged.get("s1"))), [
     { port: 3011, kind: "fe", by: "User", task: "web" },
     { port: 6006, kind: "", by: "node" },
   ]);

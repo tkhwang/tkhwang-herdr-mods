@@ -73,10 +73,10 @@ export async function readTailscale() {
   }
 }
 
-/** The shares made here. @returns {Record<string, { url: string, owner: string | null }>} */
+/** The shares made here. @returns {Record<string, { url: string, owner: string }>} */
 export const shares = () => /** @type {any} */ (shared(SHARES)) ?? {};
 
-/** @param {number} port @param {{ url: string, owner: string | null } | null} share */
+/** @param {number} port @param {{ url: string, owner: string } | null} share */
 function record(port, share) {
   const next = { ...shares() };
   if (share) next[port] = share;
@@ -89,9 +89,9 @@ export const shareUrl = (host, port) => `https://${host}:${port}/`;
 
 const DOWN = { missing: "Tailscale isn't installed", off: "Tailscale isn't connected", error: "Couldn't read Tailscale Serve" };
 
-/** Turns sharing on. `owner`: the space the port's program runs in, when the scan found it.
+/** Turns sharing on. `owner`: the space whose server it is.
  *  `enable`: the page that turns Serve on for the tailnet.
- *  @param {number} port @param {string | null} owner @returns {Promise<{ url?: string, error?: string, enable?: string }>} */
+ *  @param {number} port @param {string} owner @returns {Promise<{ url?: string, error?: string, enable?: string }>} */
 export async function share(port, owner) {
   const before = await readTailscale();
   if (before.state !== "on" || !before.host) return { error: before.error ?? DOWN[/** @type {"off"} */ (before.state)] };
@@ -99,12 +99,13 @@ export async function share(port, owner) {
   const entry = before.served.get(port);
   if (isShare(entry, port)) return { url }; // set up by hand: leave it to the person to turn off
   if (entry) return { error: `Tailscale already serves something else on port ${port}` };
+  // Recorded first: closing the popup drops this call, and Tailscale may have set the share up by
+  // then. One recorded for nothing ends like any other.
+  record(port, { url, owner });
   const r = await tailscale(["serve", "--bg", "--yes", `--https=${port}`, `http://localhost:${port}`]);
   const after = await readTailscale();
-  if (isShare(after.served.get(port), port)) {
-    record(port, { url, owner });
-    return { url };
-  }
+  if (isShare(after.served.get(port), port)) return { url };
+  if (after.state === "on") record(port, null); // else it may be up: leave it to the scan
   const said = `${r.stdout}\n${r.stderr}`;
   const enable = said.match(/https:\/\/login\.tailscale\.com\/\S+/)?.[0];
   if (enable) return { error: "Serve is off for this tailnet", enable };

@@ -271,7 +271,7 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 
 **배지를 누르면** 그 space 의 서버들, **Open in browser**, **Share on Tailscale** 이 있는 팝업이 열린다. 스위치는 `tailscale serve --bg --https=<port> http://localhost:<port>` 를 실행하고, 같은 tailnet 의 휴대폰에서 `https://<이 컴퓨터>.<tailnet>.ts.net:<port>/` 로 열 수 있다. **Copy** 가 그 주소를 복사한다. 공유 중인 포트는 배지에 점이 붙는다. Tailscale 이 이미 다른 것을 내보내는 포트는 건드리지 않는다.
 
-**공유는 스스로 끝난다.** 그 포트를 여는 프로그램이 30초 동안 없거나 (창이 가려져 있으면 길게는 1분쯤; 그래서 재시작해도 공유가 남는다), 다른 space 의 프로그램이 그 포트를 차지하면 끝낸다. 여기서 켠 공유만 그렇게 끝내고, 손으로 설정한 것은 두어 둔다. Herdr 가 열려 있어야 한다: Herdr 를 닫으면 공유는 재부팅 뒤에도 남고, Herdr 를 다시 열거나 `tailscale serve reset` 을 할 때까지 이어진다.
+**공유는 스스로 끝난다.** 그 space 의 서버가 그 포트에 30초 동안 없거나 (창이 가려져 있으면 길게는 1분쯤; 그래서 재시작해도 공유가 남는다), 그 포트가 다른 space 에서 발견되면 끝낸다. 같은 space 의 다른 서버가 그 포트를 열면 재시작으로 본다. 여기서 켠 공유만 그렇게 끝내고, 손으로 설정한 것은 두어 둔다 (여기서 켠 공유 위에 똑같은 것을 손으로 다시 설정한 경우는 예외다: Tailscale 이 둘을 구분해 주지 않는다). Herdr 가 열려 있어야 한다: Herdr 를 닫으면 공유는 재부팅 뒤에도 남고, Herdr 를 다시 열거나 `tailscale serve reset` 을 할 때까지 이어진다.
 
 **필요한 것:** 이 컴퓨터와 휴대폰에 [Tailscale](https://tailscale.com/download/mac) 을 설치하고 같은 tailnet 에 로그인한다. HTTPS 인증서와 Serve 가 켜져 있어야 한다 (Serve 가 꺼져 있으면 팝업이 켜는 페이지로 연결한다). dev server 가 새 host 이름을 거절할 수 있다: Vite 는 `server.allowedHosts` 에 `.ts.net` 을 넣는다. API 를 `localhost` 로 부르는 frontend 는 휴대폰에서 API 를 찾지 못한다; API 포트도 공유해 그 주소를 쓰거나, frontend 서버가 proxy 하게 한다.
 

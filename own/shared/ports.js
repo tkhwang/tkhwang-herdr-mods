@@ -27,14 +27,14 @@ export function sharedPorts() {
  *  @returns {Map<string, any[]>} */
 export function mergePorts(announced, found) {
   const out = new Map();
-  const known = new Set();
   for (const [space, list] of Object.entries(announced)) {
     out.set(space, list.map((r) => ({ ...r, space })));
-    for (const r of list) for (const s of [r.fe, r.be]) if (s?.owner) known.add(Number(s.port));
   }
   for (const [space, list] of Object.entries(found)) {
+    const lines = out.get(space) ?? [];
+    const known = new Set(serversOf(lines).map((s) => s.port));
     const rest = list.filter((s) => !known.has(s.port));
-    if (rest.length) out.set(space, [...(out.get(space) ?? []), { space, found: rest }]);
+    if (rest.length) out.set(space, [...lines, { space, found: rest }]);
   }
   return out;
 }

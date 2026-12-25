@@ -13,8 +13,8 @@ import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, theme, settings, closeOverlay } from "herdr";
 import { sharedPorts, serversOf } from "./ports.js";
-import { listeners, ownerOf } from "./listeners.js";
-import { isShare, readTailscale, share, shareUrl, unshare } from "./tailscale.js";
+import { heldElsewhere, listeners } from "./listeners.js";
+import { isShare, readTailscale, share, shares, shareUrl, unshare } from "./tailscale.js";
 
 const GET_TAILSCALE = "https://tailscale.com/download/mac";
 
@@ -25,28 +25,44 @@ export default class Ports extends View {
     this.busy = false;
     this.problem = null; // { port, error, enable }
     this.copied = null; // the port whose address was copied
+    this.reads = 0;
+    this.shared = Object.keys(shares()).join(); // the shares this.tailscale was read with
     if (props()?.overlay) this.read(cx);
   }
 
   read(cx) {
     cx.spawn(async (cx) => {
-      this.tailscale = await readTailscale();
+      await this.load();
       cx.notify();
     });
+  }
+
+  // Only the newest read counts: one started before a switch may answer after it.
+  async load() {
+    const read = ++this.reads;
+    const tailscale = await readTailscale();
+    if (read === this.reads) this.tailscale = tailscale;
   }
 
   toggle(on, cx) {
     if (this.busy) return;
     const port = this.port;
+    const space = props().space;
+    // An announcement can outlive its server by some seconds: never share another space's.
+    if (on && heldElsewhere(listeners(), port, space)) {
+      this.problem = { port, error: `Another space's server has port ${port} now. Share it from there.` };
+      cx.notify();
+      return;
+    }
     this.busy = true;
     this.problem = null;
     this.copied = null;
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = on ? await share(port, ownerOf(listeners(), port)) : await unshare(port);
+        const r = on ? await share(port, space) : await unshare(port);
         if (r.error) this.problem = { ...r, port };
-        this.tailscale = await readTailscale();
+        await this.load();
       } catch (e) {
         this.problem = { port, error: String(e?.message ?? e) };
       } finally {
@@ -56,7 +72,13 @@ export default class Ports extends View {
     });
   }
 
-  render() {
+  render(cx) {
+    // A share can end while the popup is open (listeners.js): ask Tailscale again, after this render.
+    const shared = Object.keys(shares()).join();
+    if (shared !== this.shared && !this.busy) {
+      this.shared = shared;
+      cx.timer.after(0, (cx) => this.read(cx));
+    }
     const t = theme();
     const port = this.port;
     const servers = serversOf(sharedPorts().get(props()?.space) ?? []);

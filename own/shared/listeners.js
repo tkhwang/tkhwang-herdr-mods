@@ -6,10 +6,11 @@ import { checking, exec, hc, home, setShared, shared, spaces, terminals, window 
 import { shares, unshare } from "./tailscale.js";
 
 const LISTENERS = "space.listeners";
+const ANNOUNCED = "space.ports"; // what ports.js reads from herdr-dev.sh
 const EVERY = 5000;
 const HIDDEN_EVERY = 30000; // while the window is hidden only the shares need it
 const GONE_AFTER = 30000; // a dev server may be away this long to restart
-const SCAN = "lsof -nP -iTCP -sTCP:LISTEN -Fpcn 2>/dev/null; echo =; ps -axo pid=,ppid=";
+const SCAN = 'lsof -w -nP -iTCP -sTCP:LISTEN -Fpcn; echo "=$?"; ps -axo pid=,ppid=';
 
 // From here up the system hands out ports by itself: agents (claude, codex) and tools listen there.
 const EPHEMERAL = 49152;
@@ -17,9 +18,12 @@ const EPHEMERAL = 49152;
 const NOT_WEB = new Set([2181, 3306, 4369, 5432, 5672, 6379, 9092, 9229, 9230, 11211, 27017]);
 const NOT_WEB_NAME = /^(postgres|redis|mysqld|mariadbd|mongod|memcached|beam|epmd|rabbitmq|nats|clickhouse|etcd)/i;
 
-/** @param {string} out what SCAN printed */
-export function parseScan(out) {
-  const [files, tree = ""] = out.split(/^=$/m);
+/** What SCAN printed, or null when lsof or ps failed: that says nothing about what runs. lsof
+ *  exits with 1 both when nothing listens and on an error, and only an error prints why.
+ *  @param {string} out @param {string} errors */
+export function parseScan(out, errors) {
+  const [files, code, tree = ""] = out.split(/^=(\d+)$/m);
+  if (code !== "0" && !(code === "1" && !errors.trim())) return null;
   const listens = [];
   let pid = 0, name = "";
   for (const line of files.split("\n")) {
@@ -36,7 +40,7 @@ export function parseScan(out) {
     const [child, parent] = line.trim().split(/\s+/).map(Number);
     if (child > 0) parents.set(child, parent);
   }
-  return { listens, parents };
+  return parents.size ? { listens, parents } : null;
 }
 
 /** The space a terminal belongs to: its own label, else that of the terminal it was started
@@ -59,7 +63,7 @@ export function spaceOf(terminal, byAddress, spaceList, homeDir) {
 }
 
 /** space id -> its servers, lowest port first. `roots`: terminal pid -> space id.
- *  @param {ReturnType<typeof parseScan>} scan @param {Map<number, string>} roots */
+ *  @param {NonNullable<ReturnType<typeof parseScan>>} scan @param {Map<number, string>} roots */
 export function serversBySpace({ listens, parents }, roots) {
   /** @type {Record<string, { port: number, name: string }[]>} */
   const out = Object.create(null);
@@ -79,23 +83,34 @@ export function serversBySpace({ listens, parents }, roots) {
 /** @returns {Record<string, { port: number, name: string }[]>} */
 export const listeners = () => /** @type {any} */ (shared(LISTENERS)) ?? {};
 
-/** The space whose terminal runs what listens on this port, or null.
+/** The spaces whose terminals run what listens on this port.
  *  @param {Record<string, { port: number }[]>} bySpace @param {number} port */
-export const ownerOf = (bySpace, port) =>
-  Object.keys(bySpace).find((id) => bySpace[id].some((s) => s.port === port)) ?? null;
+export const holdersOf = (bySpace, port) => Object.keys(bySpace).filter((id) => bySpace[id].some((s) => s.port === port));
 
-/** The shares to end now. `missing` keeps since when each port has had no server.
- *  @param {Record<string, { owner: string | null }>} shared @param {Set<number>} listening
- *  @param {Record<string, { port: number }[]>} bySpace @param {Map<number, number>} missing @param {number} now */
-export function endedShares(shared, listening, bySpace, missing, now) {
+/** True when other spaces' servers hold the port and none of `space`'s does.
+ *  @param {Record<string, { port: number }[]>} bySpace @param {number} port @param {string} space */
+export function heldElsewhere(bySpace, port, space) {
+  const holders = holdersOf(bySpace, port);
+  return holders.length > 0 && !holders.includes(space);
+}
+
+/** The shares to end now. A share's server is there while something listens on the port and the
+ *  scan finds it in the share's space, or herdr-dev.sh announces it there (agent-dev.sh's servers
+ *  run under no terminal). Anything else on the port doesn't count: the share ends after the time
+ *  a restart gets, or at once when the scan finds the port in another space.
+ *  `missing` keeps since when each port has had no server.
+ *  @param {Record<string, { owner: string }>} shared @param {Set<number>} listening
+ *  @param {Record<string, { port: number }[]>} bySpace @param {Record<string, any[]>} announced
+ *  @param {Map<number, number>} missing @param {number} now */
+export function endedShares(shared, listening, bySpace, announced, missing, now) {
   const ended = [];
   for (const [key, { owner }] of Object.entries(shared)) {
     const port = Number(key);
-    if (listening.has(port)) {
-      missing.delete(port);
-      const current = ownerOf(bySpace, port);
-      if (owner && current && current !== owner) ended.push(port); // another space's server took the port
-    } else if (!missing.has(port)) missing.set(port, now);
+    const there = listening.has(port) && (holdersOf(bySpace, port).includes(owner)
+      || (announced[owner] ?? []).some((r) => [r.fe, r.be].some((s) => s?.owner && Number(s.port) === port)));
+    if (heldElsewhere(bySpace, port, owner)) ended.push(port);
+    else if (there) missing.delete(port);
+    else if (!missing.has(port)) missing.set(port, now);
     else if (now - /** @type {number} */ (missing.get(port)) >= GONE_AFTER) ended.push(port);
   }
   for (const port of missing.keys()) if (!shared[port]) missing.delete(port);
@@ -122,8 +137,9 @@ export function watchListeners(cx) {
         if (pid > 0) pids.set(t.address, pid);
       } catch { /* it just ended, or the core is starting: the next scan asks again */ }
     }));
-    const result = parseScan((await exec("sh", ["-c", SCAN])).stdout);
-    if (!result.parents.size) return; // ps failed: says nothing about what runs
+    const out = await exec("sh", ["-c", SCAN]);
+    const result = parseScan(out.stdout, out.stderr);
+    if (!result) return;
     const local = spaces().filter((s) => !s.machine);
     const roots = new Map();
     for (const t of here) {
@@ -140,7 +156,9 @@ export function watchListeners(cx) {
       key = next;
     }
     const now = Date.now();
-    for (const port of endedShares(shares(), new Set(result.listens.map((l) => l.port)), bySpace, missing, now)) {
+    const listening = new Set(result.listens.map((l) => l.port));
+    const announced = /** @type {any} */ (shared(ANNOUNCED)) ?? {};
+    for (const port of endedShares(shares(), listening, bySpace, announced, missing, now)) {
       // Tailscale may be off: wait before asking it again.
       if ((await unshare(port)).error) missing.set(port, now);
       else missing.delete(port);
