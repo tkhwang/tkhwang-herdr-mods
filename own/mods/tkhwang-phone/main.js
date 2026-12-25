@@ -10,7 +10,7 @@
 //
 // Turn on only opens System Settings: who may log in to this Mac is decided there. The button has
 // a dot while Off desk is on (phone.js).
-import { View, div } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, theme, settings, openOverlay } from "herdr";
 import { awake, openOnMac, readAwake, readPhone, setAwake } from "./phone.js";
@@ -79,6 +79,7 @@ export default class Phone extends View {
         .tooltip(on ? "Off desk is on: this Mac stays awake" : "Work on from your phone")
         .on_click(() => openOverlay({ mod: "tkhwang-phone", kind: "popup", width: 340, height: 256 }))
         .when(on, (el) => el.child(div().size(6).rounded(3).bg(t.accent)))
+        .child(svg("mods/tkhwang-phone/phone.svg").size(13).flex_none().text_color(on ? t.foreground : t.muted))
         .child("Phone"));
   }
 
