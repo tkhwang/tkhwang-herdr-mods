@@ -27,6 +27,7 @@
 | **사이드 패널, Changes**<br>`better-changes` | staged 와 unstaged 변경을 tree 로, syntax 색을 입힌 diff, discard 버튼, AI commit 메시지, Push 버튼, Files 패널의 아이콘 |
 | **사이드 패널, Git**<br>`git-graph` | commit graph, 또는 저장소들을 담은 폴더에서는 Manygit 목록 |
 | **포트 배지**<br>`tkhwang-ports` | space 의 dev server 를 스스로 찾아 보인다. 누르면 브라우저로 열거나 Tailscale 로 휴대폰에 공유한다 |
+| **Phone 버튼**<br>`tkhwang-phone` | 상태 바 오른쪽: 휴대폰의 Herdr 앱이 이 Mac 의 터미널을 이어받는 데 필요한 것과 앱에 넣을 주소, 그리고 자리를 비운 동안 Mac 을 깨워 두는 스위치 |
 | **사이드 패널, 글꼴**<br>`tkhwang-panel-font` | Files, Changes, Git 을 한 글꼴, 글자 크기, 줄 높이로. Mod settings (**⌘⌥,**) 에서 정한다 |
 | **가운데, 파일 탭**<br>`tkhwang-markdown` | Files 에서 누른 파일 (Changes 에서는 Markdown 파일) 을 따로 된 탭에: **View**, 마지막 commit 이후의 **Diff**, 또는 입력하는 대로 저장하는 **Edit** |
 | **업데이트 알약**<br>`tkhwang-update` | 이 저장소의 `main` 에 앱에 없는 commit 이 있으면 뜨는 알약: **What changed** 가 그것들을 보이고, **Update** 가 설치한다 |
@@ -65,7 +66,7 @@ cd tkhwang-herdr-mods
 | `upstream/<mod>.extra/` | **남의 것** · 다른 저장소에서 그 mod 로 가져온 파일 하나하나 (filipores/herdr-spaces-status 의 `navigation.js`; file-icons 의 `lookup.js` 와 `icons.js`) |
 | `patches/<mod>.patch` | **내 것** · 그 mod 에서 내가 바꾼 모든 것, upstream 에 대한 diff 하나로 |
 | `own/shared/` | **내 것** · 여러 mod 가 같은 사본을 가지는 파일: `panel-folder.js`, `panel-font.js`, `markdown.js`, `syntax.js`, `ports.js`, `listeners.js`, `tailscale.js`, `section-fold.js`, `play.svg`, `pause.svg`, `stop.svg` |
-| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator`, `tkhwang-ports` |
+| `own/mods/<mod>/` | **내 것** · 처음부터 쓴 mod: `tkhwang-view-mode`, `tkhwang-markdown`, `tkhwang-update`, `tkhwang-panel-font`, `tkhwang-orchestrator`, `tkhwang-ports`, `tkhwang-phone` |
 | `config/` | **내 것** · `layouts/tkhwang-herdr.json`, `settings.json`, `keys.json`; 각 mod 의 `settings` 를 담은 `mod-settings.json` (아래) |
 | `licenses/<source>/` | **남의 것** · 각 원본의 `LICENSE` 와 `NOTICE`, 고정한 commit 에서 배포된 그대로; 한 원본의 mod 들이 서로 다른 commit 에 고정된 동안은 그 옆에 `NOTICE-<commit>` |
 | `sources.json` | 각 mod 가 어디서 오는지: 저장소, 경로, commit (과 tag), 라이선스, 추가 파일, 공유 파일 |
@@ -137,7 +138,7 @@ mod 마다 파일 하나씩 3-way merge 한다: 옛 upstream, 옛 upstream 에 �
 
 ## <img src="./assets/readme/section-05.svg" height="28" align="top" alt="05">apply 하기 전에
 
-- **무엇이 실행되고, 무엇이 네트워크에 닿는지.** `better-spaces` 는 `git`, `hc`, `gh` 를 실행하고 (GitHub 에는 로컬 `gh` 로그인으로), 이 컴퓨터의 dev server 를 찾으려고 5초마다 `lsof` 와 `ps` 를 실행한다. 포트 배지 팝업의 **Share on Tailscale** 은 `tailscale serve` 를 실행해 그 포트 하나를 tailnet 의 접근 규칙이 허용하는 기기에 HTTPS 로 연다; 누르기 전에는 아무것도 공유하지 않고, 인터넷에는 열지 않는다 (Funnel 을 쓰지 않는다). HTTPS 로 처음 열 때 Tailscale 이 인증서를 받으므로, 이 컴퓨터의 `ts.net` 이름이 공개 인증서 로그에 남는다. `better-changes` 의 sparkle **Message** 버튼은 `claude -p` 를 실행하므로 staged diff 가 Claude Code 로그인을 거쳐 Anthropic 으로 가고, Push 버튼은 git 자격 증명으로 `git push` 를 실행한다. `git-graph` 는 Fetch, Pull, Push, remote branch 지우기에서만 네트워크에 닿고, 하루 한 번 GitHub 의 releases API 에 새 release 를 묻는다. `tkhwang-update` 는 3시간마다 GitHub 의 공개 API 에 이 저장소 `main` 의 최신 commit 을 (그리고 그것이 바뀌었으면 설치된 commit 이후의 commit 들을) 묻는다. token 도, 사용자에 대한 어떤 정보도 보내지 않는다; **Update** 는 그 commit 을 GitHub 에서 내려받아 그 `sync.sh apply` 를 실행한다. `markdown-browser` 는 네트워크를 쓰지 않는다. `file-icons` 는 space 의 machine 에서 폴더 목록을 위해 `sh` 를, 상태를 읽기 위해 `git` 을 실행하고, 네트워크를 쓰지 않는다. `tkhwang-markdown` 은 읽기 위해서만 `git` 을 실행하고 (Diff 보기, 파일이 있는 machine 에서), 그 안에서 고치는 파일만 쓰며, 네트워크를 쓰지 않는다. `better-config` 는 `mods/` 목록을 위해 `sh` 를, `~/.config/herdr-mods/better-config/` 를 위해 `mkdir` 를 실행하고, 설정을 바꾼 mod 의 `mod.json` 과 거기 둔 사본만 쓰며, 네트워크를 쓰지 않는다.
+- **무엇이 실행되고, 무엇이 네트워크에 닿는지.** `better-spaces` 는 `git`, `hc`, `gh` 를 실행하고 (GitHub 에는 로컬 `gh` 로그인으로), 이 컴퓨터의 dev server 를 찾으려고 5초마다 `lsof` 와 `ps` 를 실행한다. 포트 배지 팝업의 **Share on Tailscale** 은 `tailscale serve` 를 실행해 그 포트 하나를 tailnet 의 접근 규칙이 허용하는 기기에 HTTPS 로 연다; 누르기 전에는 아무것도 공유하지 않고, 인터넷에는 열지 않는다 (Funnel 을 쓰지 않는다). `tkhwang-phone` 은 Tailscale, SSH, herdr-core 가 켜져 있는지 이 컴퓨터에서 읽기만 한다; SSH 를 스스로 켜지 않고, **Off desk** 스위치는 `caffeinate` 를 실행한다. HTTPS 로 처음 열 때 Tailscale 이 인증서를 받으므로, 이 컴퓨터의 `ts.net` 이름이 공개 인증서 로그에 남는다. `better-changes` 의 sparkle **Message** 버튼은 `claude -p` 를 실행하므로 staged diff 가 Claude Code 로그인을 거쳐 Anthropic 으로 가고, Push 버튼은 git 자격 증명으로 `git push` 를 실행한다. `git-graph` 는 Fetch, Pull, Push, remote branch 지우기에서만 네트워크에 닿고, 하루 한 번 GitHub 의 releases API 에 새 release 를 묻는다. `tkhwang-update` 는 3시간마다 GitHub 의 공개 API 에 이 저장소 `main` 의 최신 commit 을 (그리고 그것이 바뀌었으면 설치된 commit 이후의 commit 들을) 묻는다. token 도, 사용자에 대한 어떤 정보도 보내지 않는다; **Update** 는 그 commit 을 GitHub 에서 내려받아 그 `sync.sh apply` 를 실행한다. `markdown-browser` 는 네트워크를 쓰지 않는다. `file-icons` 는 space 의 machine 에서 폴더 목록을 위해 `sh` 를, 상태를 읽기 위해 `git` 을 실행하고, 네트워크를 쓰지 않는다. `tkhwang-markdown` 은 읽기 위해서만 `git` 을 실행하고 (Diff 보기, 파일이 있는 machine 에서), 그 안에서 고치는 파일만 쓰며, 네트워크를 쓰지 않는다. `better-config` 는 `mods/` 목록을 위해 `sh` 를, `~/.config/herdr-mods/better-config/` 를 위해 `mkdir` 를 실행하고, 설정을 바꾼 mod 의 `mod.json` 과 거기 둔 사본만 쓰며, 네트워크를 쓰지 않는다.
 - **Workbranch wrapper.** 저장소가 아니면서 저장소들을 담은 폴더에서는 `better-changes` 와 `changes-dev` 가 저장소 선택기를, `git-graph` 가 Manygit 목록을 보인다 (사이드 패널에서는 workbranch task 폴더가 대신 배너에 그 저장소들을, 그 아래에 그중 첫 저장소를 보인다). `better-spaces` 와 `agents-dev` 는 workbranch task space (저장소들 옆에 `.workbranch.task` 파일이 있거나, 프로젝트의 `.workbranch.config` 바로 아래 `_base` 가 아닌 저장소 폴더) 의 이름을, 저장소가 하나면 그 저장소 이름으로 하고 그 아래에 branch 를 두고, 여럿이면 task 폴더 이름으로 한다. 그 저장소들은 어느 task 에서나 같기 때문이다; 그때 `better-spaces` 는 이름 아래에 프로젝트와, task 의 것이 아닌 저장소의 branch 만 보인다 (task 폴더에는 PR 상태가 없다). 그냥 저장소들을 담은 폴더와 프로젝트 자신의 폴더는 이름이 그대로다.
 - **테마 선택.** Settings > Look 에서 고른 테마는 layout 마다 `layouts/.state/` 에 기억된다; 전에 다른 테마를 골랐다면 거기서 Catppuccin 테마를 다시 고른다.
 - **명령 시간 제한.** Herdr 는 명령을 30초 뒤에 멈추므로, `git-graph` 의 느린 fetch 나 push 는 실패할 수 있다.
@@ -276,6 +277,23 @@ pane 자신의 header 아래 44 px 의 header 에는 파일의 Material 아이�
 **필요한 것:** 이 컴퓨터와 휴대폰에 [Tailscale](https://tailscale.com/download/mac) 을 설치하고 같은 tailnet 에 로그인한다. HTTPS 인증서와 Serve 가 켜져 있어야 한다 (Serve 가 꺼져 있으면 팝업이 켜는 페이지로 연결한다). dev server 가 새 host 이름을 거절할 수 있다: Vite 는 `server.allowedHosts` 에 `.ts.net` 을 넣는다. API 를 `localhost` 로 부르는 frontend 는 휴대폰에서 API 를 찾지 못한다; API 포트도 공유해 그 주소를 쓰거나, frontend 서버가 proxy 하게 한다.
 
 `node --test tests/*.test.mjs` 가 셋의 테스트를 실행한다. `tailscale.js` 는 가짜 `tailscale` 로 시험한다.
+
+</details>
+
+<details>
+<summary><b><code>own/mods/tkhwang-phone</code></b> · 휴대폰에서 같은 터미널로 이어서 작업</summary>
+
+터미널은 창이 아니라 herdr-core 에 살아 있으므로, 휴대폰의 [Herdr 앱](https://apps.apple.com/us/app/herdr/id6828898364) 이 SSH 와 Tailscale 로 여기 열린 바로 그 터미널에 붙는다. 포트 공유는 dev server 의 화면을 보는 것이고, 이것은 터미널과 agent 를 이어받는 것이다.
+
+상태 바 오른쪽의 **Phone** (키로는 `mod.open:tkhwang-phone`) 을 누르면 팝업이 열려 Tailscale 이 연결됐는지, SSH 가 22번 포트에서 답하는지, herdr-core 가 실행 중인지 보이고, 빠진 것은 켜는 곳으로 연결한다. `<user>@<이 컴퓨터>.<tailnet>.ts.net` 주소도 복사한다. 열려 있는 동안 5초마다 다시 확인한다.
+
+**Mac 마다 한 번:**
+1. SSH 옆의 **Turn on** 이 시스템 설정 > 일반 > 공유를 연다. 원격 로그인을 내 계정에만 켠다.
+2. 휴대폰 앱에서 복사한 주소로 Mac 을 추가하고 **Sign in once** 를 고른다: Mac 로그인 비밀번호를 한 번 넣으면 앱의 키가 이 Mac 의 `~/.ssh/authorized_keys` 에 들어간다. 앱이 묻는 지문은 Mac 에서 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 가 보이는 것과 같아야 한다.
+
+원격 로그인은 tailnet 뿐 아니라 Mac 이 연결된 모든 네트워크에서 답한다. 키로 접속되면 비밀번호 로그인을 끈다: `/etc/ssh/sshd_config.d/` 의 파일에 `PasswordAuthentication no` 와 `KbdInteractiveAuthentication no`. 회사 노트북은 SSH 와 Tailscale 을 써도 되는지 먼저 확인한다.
+
+**Off desk** 는 `caffeinate` 하나로 Mac 이 쉬는 동안 잠들지 않게 하고, 12시간 뒤 스스로 끝난다; 그동안 버튼에 점이 붙는다. Herdr 를 닫아도 이어지고, 재부팅하면 끝난다. 덮개를 닫거나 배터리가 다 되면 그래도 잠들 수 있다.
 
 </details>
 

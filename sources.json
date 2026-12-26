@@ -203,6 +203,10 @@
       "kind": "own",
       "shared": ["ports.js", "listeners.js", "tailscale.js"]
     },
+    "tkhwang-phone": {
+      "kind": "own",
+      "shared": ["tailscale.js"]
+    },
     "tkhwang-orchestrator": {
       "kind": "own",
       "shared": ["section-fold.js", "play.svg", "pause.svg", "stop.svg"]
