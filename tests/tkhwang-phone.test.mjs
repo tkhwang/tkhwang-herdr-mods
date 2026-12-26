@@ -8,12 +8,13 @@ import { runInNewContext } from "node:vm";
 const source = readFileSync(new URL("../own/mods/tkhwang-phone/phone.js", import.meta.url), "utf8")
   .replace(/^import .*;$/gm, "").replace(/^export /gm, "").replace("-t 43210", `-t ${50000 + process.pid % 10000}`);
 
-function setup({ tailscale = { state: "on", host: "mac.tail1.ts.net" }, ssh = 0, core = 0, real = false } = {}) {
+function setup({ tailscale = { state: "on", host: "mac.tail1.ts.net" }, ssh = 0, core = 0, real = false, sh } = {}) {
   const kept = {};
   const mod = runInNewContext(source + "\n({ awake, readAwake, setAwake, readPhone, SCRIPTS })", {
     exec: async (command, args) => {
       if (command.endsWith("nc")) return { code: ssh, stdout: "", stderr: "" };
       if (command === "id") return { code: 0, stdout: "me\n", stderr: "" };
+      if (command === "sh" && sh) return sh(args[1]);
       if (!real) return { code: 1, stdout: "", stderr: "" };
       const r = spawnSync(command, args, { encoding: "utf8", timeout: 10000 });
       return { code: r.status, stdout: r.stdout, stderr: r.stderr };
@@ -56,4 +57,34 @@ test("Off desk starts one caffeinate, and ends it", { skip: process.platform !==
   assert.equal(mod.awake(), true);
   assert.equal(await mod.setAwake(false), null);
   assert.equal(mod.awake(), false);
+});
+
+test("a check that fails is not taken for off", async () => {
+  let broken = false;
+  const mod = setup({ sh: async () => {
+    if (broken) throw new Error("timed out");
+    return { code: 0, stdout: "", stderr: "" };
+  } });
+  assert.equal(await mod.setAwake(true), null);
+  broken = true;
+  assert.equal(await mod.readAwake(), true);
+  assert.match(await mod.setAwake(false), /Couldn't check/);
+  assert.equal(mod.awake(), true);
+});
+
+test("a read from before the switch doesn't undo it", async () => {
+  let on = false, hold = null;
+  const mod = setup({ sh: async (script) => {
+    if (script === mod.SCRIPTS.on) on = true;
+    const code = on ? 0 : 1;
+    if (hold) { const wait = hold; hold = null; await wait; }
+    return { code, stdout: "", stderr: "" };
+  } });
+  let release;
+  hold = new Promise((done) => { release = done; });
+  const early = mod.readAwake();
+  assert.equal(await mod.setAwake(true), null);
+  release();
+  assert.equal(await early, true);
+  assert.equal(mod.awake(), true);
 });

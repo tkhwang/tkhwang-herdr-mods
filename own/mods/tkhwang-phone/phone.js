@@ -4,6 +4,7 @@ import { exec, hc, setShared, shared } from "herdr";
 import { readTailscale } from "./tailscale.js";
 
 const AWAKE = "phone.awake";
+const SWITCHED = "phone.switched"; // how often Off desk was switched
 
 // Off desk is one `caffeinate` of its own, which outlives this window and ends after 12 hours.
 // It is found again by its whole command line, so no pid is kept that another program could get;
@@ -23,21 +24,39 @@ const run = (command, args) => exec(command, args, { timeout: 10000 })
 
 export const awake = () => Boolean(shared(AWAKE));
 
-/** Whether Off desk is on; every copy of the mod learns it. @returns {Promise<boolean>} */
+/** pgrep exits 1 when nothing matches; anything else but 0 is a check that failed.
+ *  @returns {Promise<boolean | null>} null: not known */
+async function findAwake() {
+  const { code } = await run("sh", ["-c", SCRIPTS.read]);
+  return code === 0 ? true : code === 1 ? false : null;
+}
+
+/** Whether Off desk is on; every copy of the mod learns it. What was known stays when the check
+ *  fails, or when the switch was used meanwhile, here or in another copy.
+ *  @returns {Promise<boolean>} */
 export async function readAwake() {
-  const on = (await run("sh", ["-c", SCRIPTS.read])).code === 0;
-  if (on !== awake()) setShared(AWAKE, on);
-  return on;
+  const switched = shared(SWITCHED);
+  const on = await findAwake();
+  if (on !== null && on !== awake() && shared(SWITCHED) === switched) setShared(AWAKE, on);
+  return awake();
 }
 
 /** @param {boolean} on @returns {Promise<string | null>} what went wrong */
 export async function setAwake(on) {
   await run("sh", ["-c", on ? SCRIPTS.on : SCRIPTS.off]);
+  /** @type {boolean | null} */
+  let found = null;
   // The new process has its own command line only a moment after it starts.
   for (let i = 0; i < 5; i++) {
-    if ((await readAwake()) === on) return null;
+    found = await findAwake();
+    if (found === on || found === null) break;
     await run("sleep", ["0.1"]);
   }
+  if (found === null) return "Couldn't check whether Off desk is on";
+  // Reads that are still under way may have looked before the switch.
+  setShared(SWITCHED, (Number(shared(SWITCHED)) || 0) + 1);
+  if (found !== awake()) setShared(AWAKE, found);
+  if (found === on) return null;
   return on ? "Couldn't keep this Mac awake" : "Couldn't turn Off desk off";
 }
 
